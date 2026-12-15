@@ -418,6 +418,63 @@ button.danger:hover{background:#a83725}
 .ab-chars span{font-weight:700;font-size:.9rem;margin-top:4px}
 @media(max-width:760px){.hero .imza{position:static;transform:none;display:block;width:max-content;max-width:calc(100% - 24px);white-space:normal;text-align:center;margin:0 auto 12px}.hero .doors{bottom:auto}}
 
+/* ===== Telefon düzeni (≤600px) ===== */
+@media(max-width:600px){
+  .wrap{padding:10px 10px 120px}
+  h1{font-size:30px}
+  .bar{padding:6px 8px;gap:6px}
+  .bar button{font-size:14px;padding:6px 10px;min-height:36px}
+  .pt small{font-size:11px}.pt b{font-size:14px}
+  .card{padding:12px;border-radius:18px;margin-bottom:12px}
+  /* adım sekmeleri tek satıra sığsın */
+  .steps{padding:8px;gap:6px}
+  .steps button{flex:1 0 auto;font-size:14px;padding:7px 8px;min-height:38px;white-space:nowrap}
+  .steps:has(> :nth-child(4)) button{font-size:13px;padding:6px 7px}.steps:has(> :nth-child(4)) span{display:none}
+  .steps span{width:20px;height:20px;font-size:12px;margin-right:4px}
+  /* Kırıntı köşede küçük dursun, içeriği kapatmasın */
+  #kir{width:58px;right:4px;bottom:4px}
+  #kir .kb{right:50px;bottom:44px;font-size:14px;padding:7px 11px;max-width:62vw;border-radius:14px}
+  /* ev ana sayfası */
+  .maphead{grid-template-columns:minmax(0,1fr) 64px;gap:8px}
+  .maphead .av{max-width:64px}
+  .maphead .say{font-size:15px}
+  .today{grid-template-columns:72px 1fr;gap:10px;margin-bottom:14px}
+  .today .ti{max-width:72px;padding:4px;border-radius:14px}
+  .today h2{font-size:19px;margin:4px 0}.today p{font-size:14px;margin:0 0 8px}
+  /* soru ve etkinlikler */
+  .qt{font-size:19px;margin:6px 0 10px}
+  .op{font-size:32px;margin:6px 0 10px}
+  .opts{gap:8px}.opt{font-size:20px;min-height:56px}
+  .opts.long .opt{font-size:16px;min-height:50px;padding:8px 12px}
+  .dv{font-size:30px;padding:4px 6px}
+  .sayx{font-size:16px;padding:8px 12px}.sayx .eq,.eq{font-size:19px}
+  .pad{grid-template-columns:repeat(3,60px);gap:8px}.pad button{font-size:22px;min-height:48px}
+  .ds{gap:10px}.ds-q{font-size:30px}
+  .ds-tray{min-width:0;padding:10px 12px;gap:6px;grid-template-columns:repeat(5,auto)}
+  .dk{width:38px;height:38px}
+  .ds-plates{gap:10px}
+  .ds-plate{width:96px;height:96px}
+  .ds-in .dk{width:22px;height:22px}.ds-in{min-width:0;min-height:0;gap:2px}
+  .ds-plate b{width:30px;height:30px;font-size:16px}
+  .ds-msg{font-size:17px}
+  /* yarışma */
+  .race{padding:8px;border-radius:18px}
+  .rtop{font-size:16px}.rtop b{font-size:32px}.rtop .nu{width:42px}
+  .rside{gap:8px}
+  .cake,.m2 .cake{height:120px;max-width:170px}
+  .cakebox{grid-template-columns:44px 1fr}.cakebox .av{width:44px}
+  .m2 .op{font-size:24px}.m2 .opt{min-height:48px;font-size:18px}
+  .rend h2{font-size:28px}.rend .av{width:100px}
+  /* konu anlatımı: kare sahne, altyazı tam görünsün */
+  .vstage{aspect-ratio:1/1;border-radius:16px}
+  .vch{width:23%;bottom:37%}.vch.k{width:16%}
+  .vboard{left:26%;right:2.5%;top:4%;bottom:38%}
+  .vsay{left:3%;right:3%;bottom:2.5%;height:33%;font-size:15px;padding:8px 12px;border-radius:12px}
+  .vsay .aq{font-size:16px}
+  .ach button{min-height:40px;min-width:56px;font-size:17px}
+  .vctl{gap:6px;margin-top:8px}.vctl button{font-size:14px;padding:6px 10px;min-height:38px}
+}
+
 </style>
 </head>
 <body>
@@ -1590,13 +1647,14 @@ const ntList = () => (S.settings && Array.isArray(S.settings.metinsiz)) ? S.sett
 const isNT = ad => !!ad && ntList().includes(ad);
 function setNT(v) { v = !!v; if (S.metinsiz === v) return; S.metinsiz = v; const st = document.getElementById('stage'); if (st) st.classList.toggle('nt', v); if (S.rerender) { try { S.rerender(); } catch (e) {} } }
 function defSettings() { const s = { weeks: {}, locks: {}, video: {} }; G.LESSONS.forEach(l => { s.weeks[l.id] = l.w; s.locks[l.id] = false; s.video[l.id] = '0:00'; }); return s; }
-let memDB = null; const DEMO_KEY = typeof DEMO_SINIF !== 'undefined' ? 'bpDemoSinif1' : 'bpDemo4';
+let memDB = null; const DEMO_KEY = typeof SABLON_MODU !== 'undefined' ? 'bpSablonDb' : typeof DEMO_SINIF !== 'undefined' ? 'bpDemoSinif1' : 'bpDemo4';
 function db() {
   let d = memDB || LS.get(DEMO_KEY);
   if (!d) {
     const sin = typeof DEMO_SINIF !== 'undefined' ? DEMO_SINIF : null;
+    if (typeof SABLON_MODU !== 'undefined') d = { pin: null, settings: defSettings(), students: [], rows: [], tests: [] }; else {
     d = { pin: '1234', settings: defSettings(), students: sin ? sin.map(([ad, kod]) => ({ ad, kod: String(kod) })) : [{ ad: 'Örnek Öğrenci 1', kod: '101' }, { ad: 'Örnek Öğrenci 2', kod: '102' }, { ad: 'Örnek Öğrenci 3', kod: '103' }, { ad: 'Örnek Metinsiz Öğrenci', kod: '104' }], rows: [], tests: [] };
-    d.settings.locks[1] = d.settings.locks[2] = true; d.settings.metinsiz = sin ? (typeof DEMO_METINSIZ !== 'undefined' ? DEMO_METINSIZ : []) : ['Örnek Metinsiz Öğrenci'];
+    d.settings.locks[1] = d.settings.locks[2] = true; d.settings.metinsiz = sin ? (typeof DEMO_METINSIZ !== 'undefined' ? DEMO_METINSIZ : []) : ['Örnek Metinsiz Öğrenci']; }
   }
   memDB = d; return d;
 }
@@ -1639,12 +1697,13 @@ window.addEventListener('pagehide', flush);
 const LINES = ['Hoş geldiniz! Ben <b>Şef Ayla</b>. Kurabiyeleri <b>eşit paylaştırarak</b> bölmeyi öğreneceğiz.', 'Bu da yardımcımız <b>Kırıntı</b>! Takıldığınızda size ipucu verecek.', 'Çırak Mert bazen hata yapar. Onun hatalarını yakalamaya hazır mısınız?', 'Nuri Usta yarışmada bekliyor: her doğru cevap pastaya <b>bir kat</b>!'];
 function say(el, h) { const plain = h.replace(/<[^>]+>/g, ''); if (reduce) { el.innerHTML = h; return; } let i = 0; clearInterval(say.t); say.t = setInterval(() => { if (!el.isConnected) return clearInterval(say.t); i += 2; el.textContent = plain.slice(0, i); if (i >= plain.length) { clearInterval(say.t); el.innerHTML = h; } }, 28); }
 function home() {
+  if (typeof sablonHome === 'function' && sablonHome()) return;
   stopAll(); S.p = null; S.mode = null; document.body.classList.remove('okul'); kirShow(false);
   view(`<section class="hero" aria-label="Bölme Pastanesi girişi">
     <svg class="scene" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Mercan tenteli bir pastane; önünde Şef Ayla, kurabiye adam Kırıntı, Çırak Mert ve Nuri Usta">${ART.scene()}</svg>
     <div class="bubble" id="bubble" aria-live="polite"></div>${muteBtn()}
     <div class="doors"><button class="door pk" data-act="goOkul">${ICON.school}Okul modu</button><button class="door ch" data-act="goEv">${ICON.home}Ev modu</button></div>
-    <div class="imza">Hazırlayan: Zeynep Şevval Bozdağ · <button data-act="about">Hakkında</button></div>
+    <div class="imza">${typeof ogretmenEtiket === 'function' ? ogretmenEtiket() : ''}Hazırlayan: Zeynep Şevval Bozdağ · <button data-act="about">Hakkında</button></div>
   </section>`);
   const hero = app.querySelector('.hero'), sc = ['#c33932', '#f6b378', '#5d8a3a', '#de775c', '#faeed9'];
   if (!reduce) for (let i = 0; i < 20; i++) { const s = document.createElement('i'); s.className = 'spr'; s.style.cssText = `left:${Math.random() * 100}%;background:${sc[i % 5]};animation-duration:${8 + Math.random() * 8}s;animation-delay:${-Math.random() * 14}s`; hero.append(s); }
@@ -1843,7 +1902,7 @@ ACT.saveNames = async () => {
 };
 ACT.copyCodes = async () => { try { await navigator.clipboard.writeText(S.tdata.students.map(s => s.ad + '\t' + s.kod).join('\n')); toast('Kopyalandı'); } catch (e) { toast('Kopyalanamadı'); } };
 PANEL.ayar = () => `<div class="panel"><h3>Öğretmen şifresini değiştir</h3><div class="row"><input id="np" inputmode="numeric" maxlength="4" placeholder="Yeni 4 haneli şifre"><button class="pk" data-act="setPin">Değiştir</button></div></div>
-  <div class="panel"><h3>Bağlantı</h3><p>${DEMO ? 'Deneme modundasınız: Google Sheet bağlı değil, her şey yalnızca bu cihazda tutuluyor. Kurulum rehberindeki adımlarla Sheet\'i bağlayın.' : 'Google Sheet bağlı. Öğrenci listesi, kilitler ve cevaplar oradan okunuyor; kişisel testler Drive\'daki "Bölme – Kişisel Testler" klasörüne kaydediliyor.'}</p></div>`;
+  <div class="panel"><h3>Bağlantı</h3><p>${DEMO ? (typeof SABLON_MODU !== 'undefined' ? '"Sadece sınıfta" modu: sınıf listesi, kilitler ve cevaplar yalnızca bu bilgisayarda tutuluyor.' : 'Deneme modundasınız: Google Sheet bağlı değil, her şey yalnızca bu cihazda tutuluyor. Kurulum rehberindeki adımlarla Sheet\'i bağlayın.') : 'Google Sheet bağlı. Öğrenci listesi, kilitler ve cevaplar oradan okunuyor; kişisel testler Drive\'daki "Bölme – Kişisel Testler" klasörüne kaydediliyor.'}</p></div>`;
 ACT.setPin = async () => {
   const v = document.getElementById('np').value.trim(); if (!/^\d{4}$/.test(v)) return toast('Şifre 4 rakam olmalı');
   const r = await api('setPin', { pin: S.pin, newPin: v }); if (r.ok) { S.pin = v; SS.set('bpPin', v); toast('Şifre değişti'); } else toast('Değiştirilemedi');
