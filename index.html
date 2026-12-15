@@ -1599,7 +1599,6 @@ function home() {
     <svg class="scene" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Mercan tenteli bir pastane; önünde Şef Ayla, kurabiye adam Kırıntı, Çırak Mert ve Nuri Usta">${ART.scene()}</svg>
     <div class="bubble" id="bubble" aria-live="polite"></div>${muteBtn()}
     <div class="doors"><button class="door pk" data-act="goOkul">${ICON.school}Okul modu</button><button class="door ch" data-act="goEv">${ICON.home}Ev modu</button></div>
-    ${DEMO ? `<p class="demo">Deneme modu: veriler yalnızca bu cihazda. Öğretmen şifresi <b>1234</b>; ${typeof DEMO_SINIF !== 'undefined' ? 'sınıf listen yüklü, öğrenciler okul numarasıyla girer.' : 'öğrenciler okul numarasıyla girer (örnek: <b>101</b>, <b>102</b>, <b>103</b>; <b>104</b> metinsiz öğrenci).'}</p>` : ''}
   </section>`);
   const hero = app.querySelector('.hero'), sc = ['#c33932', '#f6b378', '#5d8a3a', '#de775c', '#faeed9'];
   if (!reduce) for (let i = 0; i < 20; i++) { const s = document.createElement('i'); s.className = 'spr'; s.style.cssText = `left:${Math.random() * 100}%;background:${sc[i % 5]};animation-duration:${8 + Math.random() * 8}s;animation-delay:${-Math.random() * 14}s`; hero.append(s); }
