@@ -129,7 +129,7 @@ var G = (function () {
   }
   function exDiv(n, d) {
     var q = Math.floor(n / d), r = n % d;
-    return n + ' ÷ ' + d + ' = ' + q + (r ? ', kalan ' + r : ' (kalan 0)') + '. Sağlama: ' + q + ' × ' + d + (r ? ' + ' + r : '') + ' = ' + n + '.';
+    return n + ' ÷ ' + d + ' = ' + q + ', kalan ' + r + '. Sağlama: ' + q + ' × ' + d + (r ? ' + ' + r : '') + ' = ' + n + '.';
   }
 
   var F = [
@@ -257,7 +257,7 @@ var G = (function () {
     if (/0/.test(String(bad.q)) && Math.random() < 0.7) { shown = Number(String(bad.q).replace(/0/g, '')); tag = 'sifirUnutma'; } else shown = bad.q + pick([1, -1]);
     var ch = items.map(function (x, i) { return { v: x.n + ' ÷ ' + x.d + ' = ' + (i === wi ? shown : x.q), ok: i === wi, tag: tag }; });
     return { type: type, text: 'Aşağıdaki bölme işlemlerinden hangisi <b>yanlıştır</b>?', op: null, choices: ch,
-      ex: 'Yanlış olan: ' + bad.n + ' ÷ ' + bad.d + ' = ' + shown + '. Doğrusu: ' + bad.n + ' ÷ ' + bad.d + ' = ' + bad.q + '. Sağlama: ' + bad.q + ' × ' + bad.d + ' = ' + bad.n + '.', div: [bad.n, bad.d] };
+      ex: 'Yanlış olan: ' + bad.n + ' ÷ ' + bad.d + ' = ' + shown + ', kalan 0' + '. Doğrusu: ' + bad.n + ' ÷ ' + bad.d + ' = ' + bad.q + ', kalan 0' + '. Sağlama: ' + bad.q + ' × ' + bad.d + ' = ' + bad.n + '.', div: [bad.n, bad.d] };
   }
   function g_esitsizlik() {
     var x = kalansiz(nq_b3_2), n = x.n, d = x.d, q = x.q;
@@ -348,7 +348,7 @@ var G = (function () {
     var eq = left ? x.d + ' × A = ' + x.n : 'A × ' + x.d + ' = ' + x.n;
     return Q('carpan', '<b>' + eq + '</b> olduğuna göre A kaçtır?', eq.replace('A', '?'), x.q,
       [{ v: x.q + 1, tag: 'islem' }, { v: x.q - 1, tag: 'islem' }, { v: x.n - x.d, tag: 'carpma' }],
-      { ex: 'A = ' + x.n + ' ÷ ' + x.d + ' = ' + x.q + '. Kontrol: ' + x.d + ' × ' + x.q + ' = ' + x.n + '.', div: [x.n, x.d] });
+      { ex: 'A = ' + x.n + ' ÷ ' + x.d + ' = ' + x.q + ', kalan 0' + '. Kontrol: ' + x.d + ' × ' + x.q + ' = ' + x.n + '.', div: [x.n, x.d] });
   }
   function g_saglama() {
     var x; do { x = nq_b3_1(); } while (x.r === 0);
@@ -374,7 +374,7 @@ var G = (function () {
     var c = x.q / f;
     return Q('esitlik', '<b>' + x.n + ' ÷ ' + x.d + ' = ' + f + ' × C</b> eşitliğinde C yerine hangi sayı gelmelidir?', null, c,
       [{ v: x.q, tag: 'carpma' }, { v: c + 1, tag: 'islem' }, { v: c - 1, tag: 'islem' }],
-      { ex: x.n + ' ÷ ' + x.d + ' = ' + x.q + '. ' + f + ' × C = ' + x.q + ' olduğundan C = ' + x.q + ' ÷ ' + f + ' = ' + c + '.', div: [x.n, x.d] });
+      { ex: x.n + ' ÷ ' + x.d + ' = ' + x.q + ', kalan 0' + '. ' + f + ' × C = ' + x.q + ' olduğundan C = ' + x.q + ' ÷ ' + f + ' = ' + c + ', kalan 0' + '.', div: [x.n, x.d] });
   }
   // --- Ders 7–8: 4 basamaklı ÷ 1 basamaklı ---
   function g_basamak4() {
@@ -390,7 +390,7 @@ var G = (function () {
     var w = dv === 10 ? [n / 100, n / 1000, n] : dv === 100 ? [n / 1000, n / 10, n / 10000 >= 1 && n % 10000 === 0 ? n / 10000 : ans * 100] : [n / 100, n / 10, k * 100];
     return fmtQ(Q('zihin', '<b>' + fmt(n) + ' ÷ ' + fmt(dv) + '</b> işleminin sonucu kaçtır?', fmt(n) + ' ÷ ' + fmt(dv) + ' = ?', ans,
       w.map(function (v) { return { v: v, tag: 'sifirSay' }; }),
-      { ex: 'Bölenin sonunda ' + (String(dv).length - 1) + ' sıfır var. Bölünenin sonundan da ' + (String(dv).length - 1) + ' sıfır sileriz: ' + fmt(n) + ' ÷ ' + fmt(dv) + ' = ' + fmt(ans) + '.' }));
+      { ex: 'Bölenin sonunda ' + (String(dv).length - 1) + ' sıfır var. Bölünenin sonundan da ' + (String(dv).length - 1) + ' sıfır sileriz: ' + fmt(n) + ' ÷ ' + fmt(dv) + ' = ' + fmt(ans) + ', kalan 0' + '.' }));
   }
   function g_zihinEksik() {
     var k = ri(2, 99), n = k * 1000, dv = pick([10, 100, 1000]), res = n / dv;
@@ -435,7 +435,7 @@ var G = (function () {
     }
     return { n: 618, d: 3, R: 600, D: 3, g: 200, tek: true };
   }
-  function tahminEx(s) { return s.n + ' ≈ ' + s.R + (s.tek ? '' : ', ' + s.d + ' ≈ ' + s.D) + '. Tahmin: ' + s.R + ' ÷ ' + s.D + ' = ' + s.g + '. Gerçek sonuç: ' + s.n + ' ÷ ' + s.d + ' = ' + Math.floor(s.n / s.d) + (s.n % s.d ? ', kalan ' + s.n % s.d : '') + '.'; }
+  function tahminEx(s) { return s.n + ' ≈ ' + s.R + (s.tek ? '' : ', ' + s.d + ' ≈ ' + s.D) + '. Tahmin: ' + s.R + ' ÷ ' + s.D + ' = ' + s.g + '. Gerçek sonuç: ' + s.n + ' ÷ ' + s.d + ' = ' + Math.floor(s.n / s.d) + ', kalan ' + s.n % s.d + '.'; }
   function g_tahmin() {
     var s = tahminSet(), real = Math.floor(s.n / s.d);
     return Q('tahmin', '<b>' + s.n + ' ÷ ' + s.d + '</b> işleminde bölüneni en yakın yüzlüğe' + (s.tek ? '' : ', böleni en yakın onluğa') + ' yuvarlayarak sonucu tahmin edin. Tahmin kaçtır?', null, s.g,
@@ -464,7 +464,7 @@ var G = (function () {
     var ad = pick(ADLAR), it = pick(ITEMS), c = pick(CONTS), kind = ri(0, 5);
     var x = kind === 2 || kind === 3 || kind === 4 ? (function () { var y; do { y = pick([nq_b3_1, nq_b3_2])(); } while (y.r === 0); return y; })() : kalansiz(pick([nq_b3_1, nq_b3_2]));
     var n = x.n, d = x.d, q = x.q, r = x.r, op = n + ' ÷ ' + d, st = [Object.assign({ q: 'Hangi işlemi yapmalıyız?' }, stepOps(op, [n + ' × ' + d, n + ' − ' + d, n + ' + ' + d]))];
-    var base = [n + ' ÷ ' + d + ' = ' + q + (r ? ', kalan ' + r : '')];
+    var base = [n + ' ÷ ' + d + ' = ' + q + ', kalan ' + r];
     if (kind === 0) return probQ('prob1', ad + ' ' + n + ' ' + it.acc + ' ' + d + ' ' + c.dat + ' eşit olarak yerleştirdi. Her ' + c.loc + ' kaç ' + it.a + ' vardır?', q,
       [{ v: q + 1, tag: 'islem' }, { v: q - 1, tag: 'islem' }, { v: n - d, tag: 'islemSecimi' }], base, st, null, [n, d]);
     if (kind === 1) return probQ('prob1', 'Bir ' + c.dat + ' ' + d + ' ' + it.a + ' sığıyor. ' + n + ' ' + it.a + ' için kaç ' + c.a + ' gerekir?', q,
@@ -484,24 +484,24 @@ var G = (function () {
       if (kind === 0) {
         var g = ri(2, 6), d = ri(3, 9), q = ri(12, 80); if ((q * d) % g) continue; var a = q * d / g; if (a < 20 || a > 400 || a === q) continue;
         return probQ('prob2', ad + ' günde ' + a + ' ' + it.a + ' yapıyor. ' + g + ' günde yaptığı ' + it.plAcc + ' ' + d + ' ' + c.dat + ' eşit olarak yerleştiriyor. Her ' + c.loc + ' kaç ' + it.a + ' olur?', q,
-          [{ v: a * g, tag: 'islemSecimi' }, { v: q + 1, tag: 'islem' }, { v: q - 1, tag: 'islem' }], [a + ' × ' + g + ' = ' + (a * g), (a * g) + ' ÷ ' + d + ' = ' + q],
+          [{ v: a * g, tag: 'islemSecimi' }, { v: q + 1, tag: 'islem' }, { v: q - 1, tag: 'islem' }], [a + ' × ' + g + ' = ' + (a * g), (a * g) + ' ÷ ' + d + ' = ' + q + ', kalan 0'],
           [Object.assign({ q: 'Önce hangi işlemi yapmalıyız?' }, stepOps(a + ' × ' + g, [a + ' ÷ ' + d, a + ' + ' + g])), Object.assign({ q: 'Sonra hangi işlemi yapmalıyız?' }, stepOps((a * g) + ' ÷ ' + d, [(a * g) + ' × ' + d, (a * g) + ' − ' + d]))], null, [a * g, d]);
       }
       if (kind === 1) {
         var d2 = ri(3, 9), q2 = ri(15, 90), tot = d2 * q2, a2 = ri(Math.ceil(tot * .3), Math.floor(tot * .7)), b2 = tot - a2; if (tot > 900) continue;
         return probQ('prob2', 'Pastanede ' + a2 + ' kurabiye ve ' + b2 + ' kek var. Bunların hepsi ' + d2 + ' tabağa eşit olarak paylaştırılırsa her tabakta kaç tatlı olur?', q2,
-          [{ v: tot, tag: 'islemSecimi' }, { v: q2 + 1, tag: 'islem' }, { v: Math.floor(a2 / d2), tag: 'islemSecimi' }], [a2 + ' + ' + b2 + ' = ' + tot, tot + ' ÷ ' + d2 + ' = ' + q2],
+          [{ v: tot, tag: 'islemSecimi' }, { v: q2 + 1, tag: 'islem' }, { v: Math.floor(a2 / d2), tag: 'islemSecimi' }], [a2 + ' + ' + b2 + ' = ' + tot, tot + ' ÷ ' + d2 + ' = ' + q2 + ', kalan 0'],
           [Object.assign({ q: 'Önce hangi işlemi yapmalıyız?' }, stepOps(a2 + ' + ' + b2, [a2 + ' − ' + b2, a2 + ' ÷ ' + d2])), Object.assign({ q: 'Sonra hangi işlemi yapmalıyız?' }, stepOps(tot + ' ÷ ' + d2, [tot + ' × ' + d2, tot + ' − ' + d2]))], null, [tot, d2]);
       }
       if (kind === 2) {
         var p = ri(6, 25), m = ri(10, 50) * 10, s = ri(2, Math.floor(m / 20)) * 5, rem = m - s; if (rem < p * 3) continue; var q3 = Math.floor(rem / p);
         return probQ('prob2', ad + ' ' + m + ' TL ile pastaneye gitti. ' + s + ' TL ile bir pasta aldı. Kalan parasıyla tanesi ' + p + ' TL olan kurabiye paketlerinden en çok kaç tane alabilir?', q3,
-          [{ v: Math.floor(m / p), tag: 'islemSecimi' }, { v: q3 + 1, tag: 'kalanYorum' }, { v: rem, tag: 'islemSecimi' }], [m + ' − ' + s + ' = ' + rem, rem + ' ÷ ' + p + ' = ' + q3 + (rem % p ? ', kalan ' + rem % p : '')],
+          [{ v: Math.floor(m / p), tag: 'islemSecimi' }, { v: q3 + 1, tag: 'kalanYorum' }, { v: rem, tag: 'islemSecimi' }], [m + ' − ' + s + ' = ' + rem, rem + ' ÷ ' + p + ' = ' + q3 + ', kalan ' + rem % p],
           [Object.assign({ q: 'Önce hangi işlemi yapmalıyız?' }, stepOps(m + ' − ' + s, [m + ' + ' + s, m + ' ÷ ' + p])), Object.assign({ q: 'Sonra hangi işlemi yapmalıyız?' }, stepOps(rem + ' ÷ ' + p, [rem + ' × ' + p, rem + ' − ' + p]))], null, [rem, p]);
       }
       var d4 = ri(3, 9), q4 = ri(12, 70), left = d4 * q4, k = ri(10, 200), a4 = left + k; if (a4 > 999) continue;
       return probQ('prob2', a4 + ' ' + it.a + ' yapıldı. Bunların ' + k + ' tanesi satıldı. Kalan ' + it.pl + ' ' + d4 + ' ' + c.dat + ' eşit olarak konursa her ' + c.loc + ' kaç ' + it.a + ' olur?', q4,
-        [{ v: Math.floor(a4 / d4), tag: 'islemSecimi' }, { v: left, tag: 'islemSecimi' }, { v: q4 + 1, tag: 'islem' }], [a4 + ' − ' + k + ' = ' + left, left + ' ÷ ' + d4 + ' = ' + q4],
+        [{ v: Math.floor(a4 / d4), tag: 'islemSecimi' }, { v: left, tag: 'islemSecimi' }, { v: q4 + 1, tag: 'islem' }], [a4 + ' − ' + k + ' = ' + left, left + ' ÷ ' + d4 + ' = ' + q4 + ', kalan 0'],
         [Object.assign({ q: 'Önce hangi işlemi yapmalıyız?' }, stepOps(a4 + ' − ' + k, [a4 + ' + ' + k, a4 + ' ÷ ' + d4])), Object.assign({ q: 'Sonra hangi işlemi yapmalıyız?' }, stepOps(left + ' ÷ ' + d4, [left + ' × ' + d4, left + ' − ' + d4]))], null, [left, d4]);
     }
   }
@@ -511,12 +511,12 @@ var G = (function () {
       if (Math.random() < 0.5) {
         var d = ri(3, 9), q = ri(12, 60), left = d * q, k = ri(10, 90), tot = left + k, a = ri(Math.ceil(tot * .35), Math.floor(tot * .65)), b = tot - a; if (tot > 999) continue;
         return probQ('prob3', 'Bir pastacı sabah ' + a + ', öğleden sonra ' + b + ' ' + it.a + ' yaptı. Bunların ' + k + ' tanesini sattı. Kalan ' + it.plAcc + ' ' + d + ' ' + c.dat + ' eşit olarak yerleştirdi. Her ' + c.loc + ' kaç ' + it.a + ' vardır?', q,
-          [{ v: Math.floor(tot / d), tag: 'islemSecimi' }, { v: left, tag: 'islemSecimi' }, { v: q + 1, tag: 'islem' }], [a + ' + ' + b + ' = ' + tot, tot + ' − ' + k + ' = ' + left, left + ' ÷ ' + d + ' = ' + q],
+          [{ v: Math.floor(tot / d), tag: 'islemSecimi' }, { v: left, tag: 'islemSecimi' }, { v: q + 1, tag: 'islem' }], [a + ' + ' + b + ' = ' + tot, tot + ' − ' + k + ' = ' + left, left + ' ÷ ' + d + ' = ' + q + ', kalan 0'],
           [Object.assign({ q: '1. adımda hangi işlemi yapmalıyız?' }, stepOps(a + ' + ' + b, [a + ' − ' + b, a + ' ÷ ' + d])), Object.assign({ q: '2. adımda hangi işlemi yapmalıyız?' }, stepOps(tot + ' − ' + k, [tot + ' + ' + k, tot + ' ÷ ' + d])), Object.assign({ q: '3. adımda hangi işlemi yapmalıyız?' }, stepOps(left + ' ÷ ' + d, [left + ' × ' + d, left + ' − ' + d]))], null, [left, d]);
       }
       var d1 = ri(3, 9), q1 = ri(20, 99), r1 = ri(1, d1 - 1), n = d1 * q1 + r1, d2 = ri(2, 9); if (d2 === d1 || n > 999) continue; var a2 = Math.floor(n / d2);
       return probQ('prob3', 'Bir sayı ' + d1 + ' sayısına bölündüğünde bölüm ' + q1 + ', kalan ' + r1 + ' oluyor. Bu sayı ' + d2 + ' sayısına bölünürse bölüm kaç olur?', a2,
-        [{ v: Math.floor(d1 * q1 / d2), tag: 'kalanYorum' }, { v: a2 + 1, tag: 'islem' }, { v: n, tag: 'islemSecimi' }], [d1 + ' × ' + q1 + ' = ' + (d1 * q1), (d1 * q1) + ' + ' + r1 + ' = ' + n, n + ' ÷ ' + d2 + ' = ' + a2 + (n % d2 ? ', kalan ' + n % d2 : '')],
+        [{ v: Math.floor(d1 * q1 / d2), tag: 'kalanYorum' }, { v: a2 + 1, tag: 'islem' }, { v: n, tag: 'islemSecimi' }], [d1 + ' × ' + q1 + ' = ' + (d1 * q1), (d1 * q1) + ' + ' + r1 + ' = ' + n, n + ' ÷ ' + d2 + ' = ' + a2 + ', kalan ' + n % d2],
         [Object.assign({ q: 'Önce sayıyı bulalım. 1. adım hangisi?' }, stepOps(d1 + ' × ' + q1, [d1 + ' + ' + q1, q1 + ' ÷ ' + d1])), Object.assign({ q: '2. adımda ne yaparız?' }, stepOps((d1 * q1) + ' + ' + r1, [(d1 * q1) + ' − ' + r1, (d1 * q1) + ' × ' + r1])), Object.assign({ q: '3. adımda ne yaparız?' }, stepOps(n + ' ÷ ' + d2, [n + ' × ' + d2, n + ' − ' + d2]))], null, [n, d2]);
     }
   }
@@ -527,7 +527,7 @@ var G = (function () {
       [{ v: 'Her ' + c.loc + ' ' + d + ' ' + it.a + ' olan ' + n + ' ' + c.a + ' var. Toplam kaç ' + it.a + ' vardır?', tag: 'islemSecimi' },
        { v: n + ' ' + it.a + ' vardı, ' + d + ' tanesi satıldı. Kaç ' + it.a + ' kaldı?', tag: 'islemSecimi' },
        { v: n + ' ' + it.a + ' vardı, ' + d + ' tane daha yapıldı. Kaç ' + it.a + ' oldu?', tag: 'islemSecimi' }],
-      { ex: 'Eşit paylaştırma bölme ile çözülür: ' + n + ' ÷ ' + d + ' = ' + x.q + '.' });
+      { ex: 'Eşit paylaştırma bölme ile çözülür: ' + n + ' ÷ ' + d + ' = ' + x.q + ', kalan 0' + '.' });
     q.long = true; return q;
   }
   function g_kurma2() {
@@ -537,19 +537,19 @@ var G = (function () {
       [{ v: 'Pastanede ' + a + ' kurabiye vardı, ' + b + ' tanesi satıldı. Kalanlar ' + d + ' tabağa eşit olarak paylaştırılırsa her tabakta kaç kurabiye olur?', tag: 'islemSecimi' },
        { v: a + ' kurabiye ' + d + ' tabağa eşit olarak paylaştırıldı. Sonra her tabağa ' + b + ' kurabiye daha eklendi. Her tabakta kaç kurabiye var?', tag: 'islemSecimi' },
        { v: 'Her biri ' + a + ' kurabiye olan ' + b + ' kutu ' + d + ' kişiye dağıtılıyor. Herkese kaç kurabiye düşer?', tag: 'islemSecimi' }],
-      { ex: 'Önce toplanır, sonra bölünür: (' + a + ' + ' + b + ') ÷ ' + d + ' = ' + tot + ' ÷ ' + d + ' = ' + q + '.' });
+      { ex: 'Önce toplanır, sonra bölünür: (' + a + ' + ' + b + ') ÷ ' + d + ' = ' + tot + ' ÷ ' + d + ' = ' + q + ', kalan 0' + '.' });
     w.long = true; return w;
   }
   // problem kurma etkinliği: adım adım cümle seçerek problem oluşturma
   function g_kurAdim() {
     var x = kalansiz(nq_b3_1), it = pick(ITEMS), c = pick(CONTS), n = x.n, d = x.d;
     var s1 = 'Pastanede ' + n + ' ' + it.a + ' var.', s2 = cap(it.pl) + ' ' + d + ' ' + c.dat + ' eşit olarak konuyor.', s3 = 'Her ' + c.loc + ' kaç ' + it.a + ' olur?';
-    var q = Q('kurAdim', s1 + ' ' + s2 + ' ' + s3, null, x.q, [{ v: x.q + 1, tag: 'islem' }, { v: x.q - 1, tag: 'islem' }, { v: n - d, tag: 'islemSecimi' }], { ex: n + ' ÷ ' + d + ' = ' + x.q + '.', div: [n, d] });
+    var q = Q('kurAdim', s1 + ' ' + s2 + ' ' + s3, null, x.q, [{ v: x.q + 1, tag: 'islem' }, { v: x.q - 1, tag: 'islem' }, { v: n - d, tag: 'islemSecimi' }], { ex: n + ' ÷ ' + d + ' = ' + x.q + ', kalan 0' + '.', div: [n, d] });
     q.kur = n + ' ÷ ' + d;
     q.steps = [Object.assign({ q: 'Problemin ilk cümlesini seç:', add: s1 }, stepOps(s1, ['Pastanede ' + d + ' ' + it.a + ' var.', 'Pastanede ' + n + ' ' + c.a + ' var.'])),
       Object.assign({ q: 'Şimdi ne yapılıyor?', add: s2 }, stepOps(s2, ['Her ' + c.dat + ' ' + d + ' ' + it.a + ' daha ekleniyor.', cap(it.pl) + (/ler$/.test(it.pl) ? 'in ' : 'ın ') + d + ' tanesi satılıyor.'])),
       Object.assign({ q: 'Soruyu seç:', add: s3 }, stepOps(s3, ['Toplam kaç ' + it.a + ' olur?', 'Kaç ' + it.a + ' kalır?']))];
-    q.plan = [n + ' ÷ ' + d + ' = ' + x.q]; return q;
+    q.plan = [n + ' ÷ ' + d + ' = ' + x.q + ', kalan 0']; return q;
   }
 
   var GEN = { kucuk: g_kucuk, paylastir: g_paylastir, terim: g_terim, kalanKural: g_kalanKural, b3_1: g_b3_1, sifir: g_sifir, hataAvcisi: g_hataAvcisi, b3_2: g_b3_2, basamak: g_basamak,
@@ -814,7 +814,66 @@ function appendRows(ad, rows) {
     var now = new Date(), c = sh('Cevaplar');
     var vals = rows.slice(0, 50).map(function (x) { return [now, ad, Number(x[0]), String(x[1]), String(x[2]), String(x[1]) === 'oneri' ? (x[3] ? 'İzledi' : 'İzlemedi') : x[3] ? 'Doğru' : 'Yanlış', String(x[4] || '')]; });
     c.getRange(c.getLastRow() + 1, 1, vals.length, 7).setValues(vals);
+    try { ogrenciSayfasinaYaz(ad, vals); } catch (e) { console.log('öğrenci sayfası: ' + e); }
   } finally { lock.releaseLock(); }
+}
+
+// ---------- her öğrenciye ayrı sayfa ----------
+var BOLUM_ADI = { etkinlik: 'Etkinlik', degerlendirme: 'Değerlendirme', oneri: 'Konu anlatımı önerisi', yarisma: 'Yarışma' };
+var OS_BASLIK = ['Tarih', 'Ders', 'Bölüm', 'Soru türü', 'Sonuç', 'Hata türü'];
+var OS_ILK = 8; // cevaplar bu satırdan başlar
+function sayfaAdi(ad) { return String(ad).replace(/[\[\]\*\?\/\\:]/g, ' ').trim().slice(0, 90) || 'Öğrenci'; }
+function ogrenciSayfasi(ad) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), n = sayfaAdi(ad), s = ss.getSheetByName(n);
+  if (s) return s;
+  s = ss.insertSheet(n, ss.getSheets().length);
+  s.getRange('A1').setValue(ad).setFontSize(16).setFontWeight('bold').setFontColor('#5f1b0e');
+  s.getRange('A2').setValue('Bölme Pastanesi · öğrenci sayfası').setFontColor('#b17458');
+  s.getRange('A3:A6').setValues([['Toplam soru'], ['Doğru yüzdesi'], ['Son çalışma'], ['En sık hata']]).setFontWeight('bold');
+  s.getRange('D3:D4').setValues([['Konu anlatımı önerisi'], ['Önerilen anlatımı izledi']]).setFontWeight('bold');
+  s.getRange(OS_ILK - 1, 1, 1, OS_BASLIK.length).setValues([OS_BASLIK]).setFontWeight('bold').setBackground('#fbe2c4');
+  s.setFrozenRows(OS_ILK - 1);
+  s.setColumnWidth(1, 140); s.setColumnWidth(2, 260); s.setColumnWidth(3, 150); s.setColumnWidth(4, 280); s.setColumnWidth(5, 90); s.setColumnWidth(6, 300);
+  return s;
+}
+function ogrenciSatiri(v) { // v: [tarih, ad, ders, bölüm, tür, sonuç, hata]
+  var l = G.LESSONS[Number(v[2]) - 1], t = G.TYPES[v[4]], h = G.TAGS[v[6]];
+  return [v[0], l ? 'Ders ' + l.id + ' · ' + l.ad : 'Ders ' + v[2], BOLUM_ADI[v[3]] || v[3], v[3] === 'oneri' ? (v[6] === 'hizli' ? 'Çok hızlı cevapladı' : 'Zorlandı') : (t ? t.ad : v[4]), v[5], v[3] === 'oneri' ? '' : (h || '')];
+}
+function ogrenciSayfasinaYaz(ad, vals) {
+  var s = ogrenciSayfasi(ad), rows = vals.map(ogrenciSatiri), start = Math.max(s.getLastRow() + 1, OS_ILK);
+  s.getRange(start, 1, rows.length, 6).setValues(rows);
+  s.getRange(start, 1, rows.length, 1).setNumberFormat('dd.mm.yyyy hh:mm');
+  s.getRange(start, 5, rows.length, 1).setBackgrounds(rows.map(function (r) { return [r[4] === 'Doğru' || r[4] === 'İzledi' ? '#e6efd6' : r[4] === 'Yanlış' ? '#f8d6cf' : '#ffffff']; }));
+  ogrenciOzeti(s);
+}
+function ogrenciOzeti(s) {
+  var n = s.getLastRow() - OS_ILK + 1; if (n < 1) return;
+  var d = s.getRange(OS_ILK, 1, n, 6).getValues(), top = 0, dog = 0, son = null, hata = {}, on = 0, izl = 0;
+  d.forEach(function (r) {
+    if (r[0] && (!son || r[0] > son)) son = r[0];
+    if (r[2] === 'Konu anlatımı önerisi') { on++; if (r[4] === 'İzledi') izl++; return; }
+    top++; if (r[4] === 'Doğru') dog++; else if (r[5]) hata[r[5]] = (hata[r[5]] || 0) + 1;
+  });
+  var en = Object.keys(hata).sort(function (a, b) { return hata[b] - hata[a]; })[0];
+  s.getRange('B3:B6').setValues([[top], [top ? dog / top : 0], [son || ''], [en ? en + ' (' + hata[en] + ' kez)' : '–']]);
+  s.getRange('B4').setNumberFormat('0%'); s.getRange('B5').setNumberFormat('dd.mm.yyyy hh:mm');
+  s.getRange('E3:E4').setValues([[on], [izl]]);
+}
+// Bir kez çalıştırın: her öğrenciye sayfa açar, eski cevapları sayfalara dağıtır, "Cevaplar"ı gizler
+function ogrenciSayfalariniOlustur() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  getStudents().forEach(function (o) { ogrenciSayfasi(o.ad || o[0]); });
+  var c = sh('Cevaplar');
+  if (c && c.getLastRow() > 1) {
+    var by = {};
+    c.getRange(2, 1, c.getLastRow() - 1, 7).getValues().forEach(function (v) { (by[v[1]] = by[v[1]] || []).push(v); });
+    Object.keys(by).forEach(function (ad) {
+      var s = ogrenciSayfasi(ad); if (s.getLastRow() >= OS_ILK) s.getRange(OS_ILK, 1, s.getLastRow() - OS_ILK + 1, 6).clearContent().setBackground(null);
+      ogrenciSayfasinaYaz(ad, by[ad]);
+    });
+  }
+  if (c) c.hideSheet();
 }
 function readRows() {
   var c = sh('Cevaplar'); if (c.getLastRow() < 2) return [];
