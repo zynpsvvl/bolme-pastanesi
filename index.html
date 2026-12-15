@@ -376,6 +376,10 @@ img.pst,img.vpst{user-select:none;-webkit-user-drag:none}
 #fsx{position:fixed;top:12px;right:12px;z-index:2147483647;font:800 18px 'Baloo 2',system-ui,sans-serif;padding:12px 20px;border-radius:16px;border:0;background:#5f1b0e;color:#faeed9;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;opacity:.92}
 #fsx:hover{opacity:1}#fsx[hidden]{display:none}
 .vstage:fullscreen #fsx,.vstage:-webkit-full-screen #fsx{position:absolute}
+/* anlatım tam ekranda: sahne + İleri/Geri düğmeleri birlikte */
+.vp:fullscreen{background:#faeed9;display:flex;flex-direction:column;justify-content:center;padding:14px 18px;overflow:auto;box-sizing:border-box}
+.vp:fullscreen .vstage{width:min(100%,calc((100vh - 150px) * 16 / 9));margin:0 auto}
+.vp:-webkit-full-screen{background:#faeed9;display:flex;flex-direction:column;justify-content:center;padding:14px 18px}
 
 </style>
 </head>
@@ -2536,7 +2540,7 @@ function livePlayer(el, id) {
     if (!hasAudio && isFinite(au.duration) && au.duration > 2) hasAudio = true; enter(0); };
   $('#vauto').onchange = e => { LS.set('bpAuto', e.target.checked); if (e.target.checked && ready) next(); };
   $('#vdots').querySelectorAll('button').forEach(b => b.onclick = () => { const k = +b.dataset.i; if (k > open) { kir('Önce önceki videoları izle!', 'hmm'); return; } enter(k); });
-  $('#vfs').onclick = () => { const v = $('#vs'); (document.fullscreenElement ? document.exitFullscreen().then(() => {}) : v.requestFullscreen ? v.requestFullscreen() : Promise.reject()).catch(() => toast('Bu cihaz tam ekranı desteklemiyor')); };
+  $('#vfs').onclick = () => { const v = $('.vp'); (document.fullscreenElement ? document.exitFullscreen().then(() => {}) : v.requestFullscreen ? v.requestFullscreen() : Promise.reject()).catch(() => toast('Bu cihaz tam ekranı desteklemiyor')); };
   enter(0); raf = requestAnimationFrame(frame);
 }
 // sahne görselleri: (kutu, ayar, ilerleme 0..1, ilk çizim mi)
