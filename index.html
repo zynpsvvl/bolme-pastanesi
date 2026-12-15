@@ -385,6 +385,22 @@ img.pst,img.vpst{user-select:none;-webkit-user-drag:none}
 button.danger{background:#c2412d;color:#fff;border-color:#9e3020}
 button.danger:hover{background:#a83725}
 #rstBox .row{margin-top:10px}
+.spk{margin-left:12px;font-size:.6em;vertical-align:middle;border-radius:50%;width:2.2em;height:2.2em;padding:0;line-height:1;background:#fff6ea;border:2px solid #e8b989;cursor:pointer}
+.qh .spk{font-size:1.1rem}
+.prm .spk{font-size:1.2rem}
+.hh{margin-bottom:22px}
+.hh-list{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.hh-card{display:flex;align-items:center;gap:14px;background:#fff;border:2px solid #f1d6bd;border-radius:16px;padding:12px 14px}
+.hh-no{flex:none;width:34px;height:34px;border-radius:50%;background:#c2412d;color:#fff;display:grid;place-items:center;font-weight:800}
+.hh-b{flex:1;min-width:0}.hh-b>b{display:block;font-size:1.05rem}.hh-b small{color:#8a5a44}
+.hh-kim{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.hh-kim span{background:#fbe2c4;border-radius:10px;padding:2px 8px;font-size:.85rem}.hh-kim i{font-style:normal;color:#c2412d;font-weight:800}
+.hh-d{flex:none;display:flex;flex-direction:column;align-items:center;text-align:center;width:230px}.hh-d span{white-space:nowrap}.hh-d small{font-weight:400;font-size:.75rem}
+.hh h4{margin:18px 0 8px}
+.hh-zor{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.hh-zor>div{background:#fff;border:2px solid #f1d6bd;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column}
+.hh-zor p{margin:0}.hh-zor b{font-size:1.4rem;color:#c2412d}.hh-zor span{font-weight:700}.hh-zor small{color:#8a5a44}
+@media(max-width:640px){.hh-card{flex-wrap:wrap}.hh-d{max-width:none;width:100%}}
 
 </style>
 </head>
@@ -1494,7 +1510,14 @@ const wkOf = id => +(S.settings && S.settings.weeks[id]) || G.LESSONS[id - 1].w;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 function view(h) { app.innerHTML = h; window.scrollTo(0, 0); }
 function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); }
-function stopAll() { S.ivs.forEach(clearInterval); S.ivs = []; S.clean.forEach(f => { try { f(); } catch (e) {} }); S.clean = []; }
+// ---- Metinsiz mod: Şef Ayla'nın sesiyle yönergeler ve geri bildirimler (ses/nt_*.mp3) ----
+const NTV = new Audio(); NTV.preload = 'auto';
+function ntSay(k, force) { if (!S.metinsiz || (!force && S.muted)) return; NTV.pause(); NTV.src = 'ses/nt_' + k + '.mp3'; NTV.currentTime = 0; NTV.play().catch(() => {}); ntSay.last = k; }
+ntSay.cue = ''; // ekrandaki yönerge (🔊 ile tekrar)
+function ntCue(k, auto) { ntSay.cue = k; if (auto !== false) ntSay(k); }
+const ntBtn = () => S.metinsiz ? '<button class="spk" data-act="ntAgain" aria-label="Tekrar dinle">🔊</button>' : '';
+const ntKeyOf = op => /kalan =/.test(op) ? 'i_kalan' : /basamakl/.test(op) ? 'i_basamak' : /\(kalan/.test(op) ? 'i_dogrumu' : /^\?/.test(op) ? 'i_eksik' : /≈/.test(op) ? 'i_yuvarla' : 'i_sonuc';
+function stopAll() { try { NTV.pause(); } catch (e) {} S.ivs.forEach(clearInterval); S.ivs = []; S.clean.forEach(f => { try { f(); } catch (e) {} }); S.clean = []; }
 const loadingHtml = () => `<div class="wrap center" style="padding-top:60px"><div style="max-width:120px;margin:auto">${ART.avatar('kirinti')}</div><p>Fırından çıkıyor…</p></div>`;
 const errHtml = () => `<div class="wrap center" style="padding-top:60px"><div style="max-width:120px;margin:auto">${ART.avatar('kirinti')}</div><h2>Bağlantı kurulamadı</h2><p>İnternet bağlantısını kontrol edip tekrar deneyin.</p><button class="pk" data-act="home">Ana sayfa</button></div>`;
 // Katlar çoğalınca pasta kutudan taşmasın: kat kalınlığı kutuya göre küçülür
@@ -1522,6 +1545,7 @@ const SFX = {
   whoosh: () => tone(300, .22, 'sawtooth', .035, 900),
   clap
 };
+ACT.ntAgain = () => { if (ntSay.cue) ntSay(ntSay.cue, true); };
 ACT.mute = b => { S.muted = !S.muted; LS.set('bpMute', S.muted); document.querySelectorAll('[data-act=mute]').forEach(x => { x.textContent = S.muted ? 'Ses: kapalı' : 'Ses: açık'; x.setAttribute('aria-pressed', S.muted); }); if (!S.muted) SFX.pop(); };
 const muteBtn = cls => `<button class="tool mute ${cls || ''}" data-act="mute" aria-pressed="${S.muted}">${S.muted ? 'Ses: kapalı' : 'Ses: açık'}</button>`;
 ACT.fs = () => { if (document.fullscreenElement) document.exitFullscreen(); else (document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen() : Promise.reject()).catch(() => toast('Bu cihaz tam ekranı desteklemiyor')); };
@@ -1693,7 +1717,7 @@ document.addEventListener('change', e => {
 PANEL.rapor = () => {
   const R = S.tdata.report, st = S.tdata.students, ls = G.LESSONS.filter(l => G.READY.includes(l.id));
   if (!st.length) return '<p class="note">Önce "Öğrenciler" sekmesinden sınıf listesini girin.</p>';
-  return `<p class="note">Evde yapılan çalışmalar burada görünür. Hücrelerde doğru ve yanlış sayıları var; renk kırmızılaştıkça öğrenci o derste daha çok zorlanıyor. Ayrıntı için öğrencinin adına dokunun.</p>
+  return hataHaritasi(R, st) + `<p class="note">Evde yapılan çalışmalar burada görünür. Hücrelerde doğru ve yanlış sayıları var; renk kırmızılaştıkça öğrenci o derste daha çok zorlanıyor. Ayrıntı için öğrencinin adına dokunun.</p>
   <div class="scroll"><table class="rep"><thead><tr><th>Öğrenci</th>${ls.map(l => `<th>D${l.id}</th>`).join('')}<th>Konu anlatımı önerisi</th><th>Son çalışma</th></tr></thead><tbody>
   ${st.map(s => { const a = R[s.ad]; return `<tr><td><button class="link" data-act="stu" data-ad="${esc(s.ad)}">${esc(s.ad)}</button></td>${ls.map(l => { const x = a && a.lessons[l.id]; if (!x) return '<td class="e">–</td>'; return `<td class="hc" style="--r:${(x.w / (x.c + x.w)).toFixed(2)}">${x.c} ✓ ${x.w} ✗</td>`; }).join('')}<td>${a && a.oneri ? `${a.oneri.n} kez · ${a.oneri.izledi} izledi` : '–'}</td><td>${a ? new Date(a.last).toLocaleDateString('tr-TR') : '–'}</td></tr>`; }).join('')}
   </tbody></table></div><div id="stuDet"></div>
@@ -1712,6 +1736,26 @@ ACT.resetDo = async b => {
   if (!r.ok) { toast('Sıfırlanamadı, tekrar deneyin'); return renderPanel(); }
   S.tdata = r; renderPanel(); toast('Sınıf raporu sıfırlandı');
 };
+// Sınıfın hata haritası: en sık hatalar (kaç öğrenci, kaç kez, kimler) + tekrar edilecek ders + en zor soru türleri
+const TAG_DERS = { kalanBuyuk: 1, terim: 1, islem: 2, sifirUnutma: 3, tahmin: 4, basamak: 5, carpma: 6, sifirSay: 9, yuvarlama: 10, kalanYorum: 11, islemSecimi: 12 };
+function hataHaritasi(R, st) {
+  const ok = new Set(st.map(s => s.ad)), T = {}, Y = {};
+  Object.keys(R).filter(ad => ok.has(ad)).forEach(ad => {
+    const a = R[ad];
+    Object.keys(a.tags || {}).forEach(t => { if (!G.TAGS[t]) return; const x = T[t] || (T[t] = { n: 0, kim: [] }); x.n += a.tags[t]; x.kim.push([ad, a.tags[t]]); });
+    Object.keys(a.types || {}).forEach(t => { const y = Y[t] || (Y[t] = { c: 0, w: 0, kim: 0 }); y.c += a.types[t].c; y.w += a.types[t].w; y.kim++; });
+  });
+  const tags = Object.keys(T).sort((a, b) => T[b].kim.length - T[a].kim.length || T[b].n - T[a].n).slice(0, 5);
+  const zor = Object.keys(Y).filter(t => G.TYPES[t] && Y[t].c + Y[t].w >= 5).map(t => ({ t, r: Y[t].c / (Y[t].c + Y[t].w), ...Y[t] })).filter(x => x.r < .8).sort((a, b) => a.r - b.r).slice(0, 3);
+  if (!tags.length && !zor.length) return `<div class="panel hh"><h3>Sınıfın hata haritası</h3><p class="note">Öğrenciler evde çalıştıkça sınıfın en sık yaptığı hatalar burada çıkacak.</p></div>`;
+  const ilk = ad => esc(ad.split(' ')[0]);
+  return `<div class="panel hh"><h3>Sınıfın hata haritası</h3><p class="note">Evdeki çalışmalardan çıkan en sık hatalar. Ertesi günün tekrarını buna göre seçebilirsiniz.</p>
+  <div class="hh-list">${tags.map((t, i) => { const x = T[t], d = TAG_DERS[t], L = d && G.LESSONS[d - 1]; x.kim.sort((a, b) => b[1] - a[1]);
+    return `<div class="hh-card"><span class="hh-no">${i + 1}</span><div class="hh-b"><b>${esc(G.TAGS[t])}</b><small><b>${x.kim.length}</b> öğrenci · toplam ${x.n} kez</small>
+    <div class="hh-kim">${x.kim.map(([ad, n]) => `<span title="${esc(ad)}">${ilk(ad)}${n > 1 ? ` <i>${n}</i>` : ''}</span>`).join('')}</div></div>
+    ${L ? `<button class="ch hh-d" data-act="teach" data-id="${d}"><span>Tekrar için: Ders ${d}</span><small>${esc(L.ad)}</small></button>` : ''}</div>`; }).join('')}</div>
+  ${zor.length ? `<h4>En çok zorlanılan soru türleri</h4><div class="hh-zor">${zor.map(z => `<div><p><b>%${Math.round(z.r * 100)}</b> doğru</p><span>${esc(G.TYPES[z.t].ad)}</span><small>${z.kim} öğrenci · ${z.c + z.w} soru</small></div>`).join('')}</div>` : ''}</div>`;
+}
 ACT.stu = b => {
   const ad = b.dataset.ad, a = S.tdata.report[ad], el = document.getElementById('stuDet');
   if (!a) el.innerHTML = `<div class="panel"><h3>${esc(ad)}</h3><p>Henüz evde çalışma yok.</p><button class="pk" data-act="mk" data-ad="${esc(ad)}">Yine de test oluştur</button></div>`;
@@ -1940,13 +1984,14 @@ function keypad(el, o) {
 
 // ================= SORU ÇÖZDÜRÜCÜ =================
 function runQuiz(el, qs, o) {
-  let i = 0, sc = 0, tries = 0, t0 = 0;
+  let i = 0, sc = 0, tries = 0, t0 = 0, lastCue = '';
   const rq = S.resumeQ; if (rq && rq.mode === o.mode && rq.qs) { qs = rq.qs; i = rq.i; sc = rq.sc; S.resumeQ = null; }
   const next = () => { i++; if (i < qs.length) show(); else { S.qstate = null; o.onEnd(sc, qs.length); } };
   const show = () => { tries = 0; newTurn(); draw(); };
   const draw = () => {
     const q = qs[i]; t0 = performance.now(); S.qstate = { qs, i, sc, mode: o.mode }; S.rerender = () => { if (el.isConnected && tries === 0) draw(); };
-    const body = S.metinsiz && q.op ? `<div class="op">${esc(q.op)}</div>` : `<div class="qt">${q.text}</div>`;
+    const body = S.metinsiz && q.op ? `<div class="op">${esc(q.op)}${ntBtn()}</div>` : `<div class="qt">${q.text}</div>`;
+    if (S.metinsiz && q.op) { const k = ntKeyOf(q.op); ntCue(k, k !== lastCue); lastCue = k; }
     el.innerHTML = `<div class="qh"><span>Soru ${i + 1} / ${qs.length}</span><div class="qp"><i style="width:${i / qs.length * 100}%"></i></div></div>
     ${q.type === 'hataAvcisi' ? `<div class="qwrap">${ART.avatar('mert')}<div>${body}</div></div>` : body}
     <div class="opts ${q.long || q.choices.some(c => c.v.length > 34) ? 'long' : q.choices.length < 4 ? 'n' + q.choices.length : ''}">${q.choices.map((c, j) => `<button class="opt" data-j="${j}">${esc(c.v)}</button>`).join('')}</div><div class="fb" id="fb"></div>`;
@@ -1960,19 +2005,19 @@ function runQuiz(el, qs, o) {
     if (o.mode === 'deg') {
       reveal();
       if (S.qstate) S.qstate.done = true;
-      if (c.ok) { sc++; SFX.ok(); fb.innerHTML = '<p class="good">Doğru!</p>'; } else { SFX.no(); b.classList.add('no'); fb.innerHTML = `<p class="bad">Doğru cevap yeşil ile gösterildi.</p><p class="ex">${esc(q.ex)}</p>`; }
+      if (c.ok) { sc++; SFX.ok(); ntSay('f_aferin'); fb.innerHTML = '<p class="good">Doğru!</p>'; } else { SFX.no(); ntSay('f_devam'); b.classList.add('no'); fb.innerHTML = `<p class="bad">Doğru cevap yeşil ile gösterildi.</p><p class="ex">${esc(q.ex)}</p>`; }
       logAns('degerlendirme', q.type, c.ok, c.tag);
       return nextBtn(i < qs.length - 1 ? 'Sonraki soru ›' : 'Sonucu gör');
     }
     if (c.ok) {
       b.classList.add('ok'); reveal(); if (S.qstate) S.qstate.done = true;
       if (tries === 0) { sc++; logAns('etkinlik', q.type, true, ''); }
-      good(); fb.innerHTML = `<p class="good">${q.type === 'hataAvcisi' ? (c.v.startsWith('Yanlış') ? 'Mert’in hatasını yakaladın!' : 'Evet, bu sefer Mert doğru yapmış!') : 'Doğru!'}</p>`;
+      good(); ntSay('f_aferin'); fb.innerHTML = `<p class="good">${q.type === 'hataAvcisi' ? (c.v.startsWith('Yanlış') ? 'Mert’in hatasını yakaladın!' : 'Evet, bu sefer Mert doğru yapmış!') : 'Doğru!'}</p>`;
       return setTimeout(() => { if (el.isConnected) next(); }, 1100);
     }
     b.classList.add('no'); b.disabled = true; tries++;
-    if (tries === 1) { logAns('etkinlik', q.type, false, c.tag); bad(G.TAG_HINT[c.tag] || G.TAG_HINT.islem); fb.innerHTML = '<p class="bad">Tekrar dene. Kırıntı’nın ipucuna bak!</p>'; }
-    else { SFX.no(); reveal(); fb.innerHTML = `<p class="ex">${esc(q.ex)}</p>${q.div ? `<div class="mini-dv">${divLayout(q.div[0], q.div[1])}</div>` : ''}`; nextBtn('Devam ›'); }
+    if (tries === 1) { ntSay('f_tekrar'); logAns('etkinlik', q.type, false, c.tag); bad(G.TAG_HINT[c.tag] || G.TAG_HINT.islem); fb.innerHTML = '<p class="bad">Tekrar dene. Kırıntı’nın ipucuna bak!</p>'; }
+    else { SFX.no(); ntSay('f_devam'); reveal(); fb.innerHTML = `<p class="ex">${esc(q.ex)}</p>${q.div ? `<div class="mini-dv">${divLayout(q.div[0], q.div[1])}</div>` : ''}`; nextBtn('Devam ›'); }
   };
   show();
 }
@@ -1993,13 +2038,14 @@ ACTIVITY.stepFill = (el, a, done) => {
       const prm = el.querySelector('#prm'), kp = el.querySelector('#kp');
       if (k >= st.length) {
         prm.innerHTML = `<b class="good">${x.n} ÷ ${x.d} = ${x.q}${', kalan ' + x.r}</b>`;
-        if (errs === 0) good(); else { SFX.ding(); kir('Bitirdin! Bir sonrakinde daha dikkatli olalım.'); }
+        if (errs === 0) { good(); ntSay('f_aferin'); } else { SFX.ding(); kir('Bitirdin! Bir sonrakinde daha dikkatli olalım.'); }
         kp.innerHTML = `<button class="pk big">${pi < probs.length - 1 ? 'Sonraki işlem ›' : 'Devam ›'}</button>`;
         kp.firstChild.onclick = () => { logAns('etkinlik', a.gen, errs === 0, tag); pi++; run(); };
         return;
       }
       const s = st[k];
-      prm.innerHTML = ph === 'q' ? (S.metinsiz ? `<b>${s.part} ÷ ${x.d} → ?</b>` : `<b>${s.part}</b> içinde kaç tane <b>${x.d}</b> var?`) : (S.metinsiz ? `<b>${s.part} − ${s.prod} = ?</b>` : `Çıkarma yap: <b>${s.part} − ${s.prod}</b> = ?`);
+      prm.innerHTML = (ph === 'q' ? (S.metinsiz ? `<b>${s.part} ÷ ${x.d} → ?</b>` : `<b>${s.part}</b> içinde kaç tane <b>${x.d}</b> var?`) : (S.metinsiz ? `<b>${s.part} − ${s.prod} = ?</b>` : `Çıkarma yap: <b>${s.part} − ${s.prod}</b> = ?`)) + ntBtn();
+      if (S.metinsiz) { const ck = ph === 'q' ? 'i_adimq' : 'i_adimr'; ntCue(ck, ck !== ntSay.cue || draw.first !== pi); draw.first = pi; }
       keypad(kp, { single: ph === 'q', onSubmit: check });
     };
     const later = f => setTimeout(() => { if (el.isConnected) { fb.textContent = ''; f(); draw(); } }, 1600);
@@ -2009,14 +2055,14 @@ ACTIVITY.stepFill = (el, a, done) => {
         if (miss === 0) track(v === s.q, a.gen, performance.now() - t0);
         if (v === s.q) { ph = 'r'; miss = 0; fb.textContent = ''; SFX.pop(); return draw(); }
         errs++; miss++; const t = s.q === 0 ? 'sifirUnutma' : v > s.q ? 'tahmin' : 'kalanBuyuk'; if (!tag) tag = t;
-        if (miss >= 2) { SFX.no(); fb.innerHTML = `Cevap: <b>${s.q}</b>`; return later(() => { ph = 'r'; miss = 0; }); }
-        bad(s.q === 0 ? `${s.part} sayısı ${x.d} sayısından küçük. İçinde yoksa bölüme 0 yazarız!` : v > s.q ? `${v} × ${x.d} = ${v * x.d}. Bu, ${s.part} sayısından büyük. Daha küçük dene!` : `${v} × ${x.d} = ${v * x.d}. Kalan ${s.part - v * x.d} olur, bu ${x.d} sayısından küçük değil. Bir tane daha sığar!`);
+        if (miss >= 2) { SFX.no(); ntSay('f_devam'); fb.innerHTML = `Cevap: <b>${s.q}</b>`; return later(() => { ph = 'r'; miss = 0; }); }
+        ntSay('f_tekrar'); bad(s.q === 0 ? `${s.part} sayısı ${x.d} sayısından küçük. İçinde yoksa bölüme 0 yazarız!` : v > s.q ? `${v} × ${x.d} = ${v * x.d}. Bu, ${s.part} sayısından büyük. Daha küçük dene!` : `${v} × ${x.d} = ${v * x.d}. Kalan ${s.part - v * x.d} olur, bu ${x.d} sayısından küçük değil. Bir tane daha sığar!`);
         return;
       }
       if (v === s.rem) { k++; ph = 'q'; miss = 0; fb.textContent = ''; SFX.pop(); return draw(); }
       errs++; miss++; if (!tag) tag = 'islem';
-      if (miss >= 2) { SFX.no(); fb.innerHTML = `Cevap: <b>${s.rem}</b>`; return later(() => { k++; ph = 'q'; miss = 0; }); }
-      bad(`${s.part} − ${s.prod} işlemini tekrar yap.`);
+      if (miss >= 2) { SFX.no(); ntSay('f_devam'); fb.innerHTML = `Cevap: <b>${s.rem}</b>`; return later(() => { k++; ph = 'q'; miss = 0; }); }
+      ntSay('f_tekrar'); bad(`${s.part} − ${s.prod} işlemini tekrar yap.`);
     };
     draw();
   };
@@ -2027,20 +2073,22 @@ ACTIVITY.paylasTap = (el, a, done) => {
   const round = () => {
     if (rd >= a.n) return done();
     const k = G.ri(2, 4), q = G.ri(2, 5), r = G.ri(0, k - 1), n = q * k + r; newTurn();
-    el.innerHTML = `<div class="qh"><span>Tur ${rd + 1} / ${a.n}</span></div><div id="dsw"></div><div class="row" style="justify-content:center"><button class="pk big hid" id="pn">${rd < a.n - 1 ? 'Sonraki tur ›' : 'Devam ›'}</button></div>`;
+    el.innerHTML = `<div class="qh"><span>Tur ${rd + 1} / ${a.n}</span>${ntBtn()}</div><div id="dsw"></div><div class="row" style="justify-content:center"><button class="pk big hid" id="pn">${rd < a.n - 1 ? 'Sonraki tur ›' : 'Devam ›'}</button></div>`;
     dragShare(el.querySelector('#dsw'), n, k, {
-      onWrong: h => bad(h),
-      onDone: (ok, tag) => { logAns('etkinlik', 'paylastir', ok, tag); track(ok, 'paylastir', 9e9); good(); el.querySelector('#pn').classList.remove('hid'); }
+      onWrong: h => { ntSay('f_tekrar'); bad(h); },
+      onDone: (ok, tag) => { logAns('etkinlik', 'paylastir', ok, tag); track(ok, 'paylastir', 9e9); good(); ntSay('f_aferin'); el.querySelector('#pn').classList.remove('hid'); }
     });
     el.querySelector('#pn').onclick = () => { rd++; round(); };
+    if (S.metinsiz) ntCue('i_paylas', rd === 0);
   };
   round();
 };
 ACTIVITY.bucket = (el, a, done) => {
   const items = G.shuffle([1, 1, 2, 2, 2, 3, 3, 3]).map(w => { let n, d, g = 0; do { [n, d] = G.gen('basamak').div; g++; } while (String(Math.floor(n / d)).length !== w && g < 300); return { n, d, a: String(Math.floor(n / d)).length, done: false, tried: false }; });
   let sel = -1;
+  if (S.metinsiz) ntCue('i_kutu');
   const draw = () => {
-    el.innerHTML = `<p class="prm">${S.metinsiz ? '' : 'Önce bir işleme, sonra doğru kutuya dokun.'}</p><div class="bk-items">${items.map((it, i) => it.done ? '' : `<button class="bk-it ${sel === i ? 'sel' : ''}" data-i="${i}">${it.n} ÷ ${it.d}</button>`).join('')}</div>
+    el.innerHTML = `<p class="prm">${S.metinsiz ? ntBtn() : 'Önce bir işleme, sonra doğru kutuya dokun.'}</p><div class="bk-items">${items.map((it, i) => it.done ? '' : `<button class="bk-it ${sel === i ? 'sel' : ''}" data-i="${i}">${it.n} ÷ ${it.d}</button>`).join('')}</div>
     <div class="bk-row">${[1, 2, 3].map(b => `<button class="bk" data-b="${b}"><b>${'<i class="sq"></i>'.repeat(b)}</b><span>${b} basamaklı</span><div>${items.filter(it => it.done && it.a === b).map(it => `<small>${it.n} ÷ ${it.d}</small>`).join('')}</div></button>`).join('')}</div>`;
     el.querySelectorAll('.bk-it').forEach(x => x.onclick = () => { sel = +x.dataset.i; SFX.pop(); draw(); });
     el.querySelectorAll('.bk').forEach(x => x.onclick = () => {
@@ -2049,11 +2097,11 @@ ACTIVITY.bucket = (el, a, done) => {
       if (b === it.a) {
         if (!it.tried) { logAns('etkinlik', 'basamak', true, ''); track(true, 'basamak', 9e9); }
         it.done = true; sel = -1; SFX.ok(); draw();
-        if (items.every(t => t.done)) { good(); setTimeout(() => { if (el.isConnected) done(); }, 1300); }
+        if (items.every(t => t.done)) { good(); ntSay('f_bitti'); setTimeout(() => { if (el.isConnected) done(); }, 1300); }
         return;
       }
       if (!it.tried) { it.tried = true; logAns('etkinlik', 'basamak', false, 'basamak'); track(false, 'basamak', 9e9); }
-      const bc = G.basamakCevap(it.n, it.d);
+      ntSay('f_tekrar'); const bc = G.basamakCevap(it.n, it.d);
       bad(`${it.n} ÷ ${it.d}: ${bc.k === 1 ? 'ilk rakam' : 'ilk iki rakam'} ${bc.head} ${bc.head >= it.d ? '≥' : '<'} ${it.d}. Tekrar düşün!`);
       x.classList.add('shake'); setTimeout(() => x.classList.remove('shake'), 500);
     });
