@@ -633,6 +633,7 @@ var G = (function () {
       '.no{display:inline-block;background:#d63a6f;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;line-height:22px;font-weight:bold;margin-right:6px;font-size:11pt}' +
       '.ch{margin-top:6px}.ch span{display:inline-block;width:24%}' +
       '.is{height:64px;border:1px dashed #d9b9a5;margin-top:6px;border-radius:6px;font-size:8.5pt;color:#b59a88;padding:2px 6px}' +
+      '.imza{margin-top:14px;text-align:right;font-size:9.5pt;color:#9a7866;font-style:italic}' +
       'table{border-collapse:collapse;width:100%}td,th{border:1px solid #e3cbb9;padding:5px 8px;font-size:11pt;text-align:left}th{background:#fbe3ea}' +
       '</style></head><body>' +
       '<div class="top"><h1>Bölme Pastanesi · Kişisel Çalışma Testi</h1><div class="sub">Ad Soyad: <b>' + esc(ad) + '</b> &nbsp;&nbsp; Tarih: ' + esc(tarih) + ' &nbsp;&nbsp; Doğru sayısı: ...... / ' + qs.length + '</div></div>';
@@ -641,6 +642,7 @@ var G = (function () {
         q.choices.map(function (c, j) { var wide = q.choices.some(function (x) { return x.v.length > 14; }); return '<span' + (q.long ? ' style="width:100%"' : wide ? ' style="width:48%"' : '') + '><b>' + L[j] + ')</b> ' + esc(c.v) + '</span>'; }).join('') + '</div>' +
         ((TYPES[q.type].op || TYPES[q.type].work) && q.type !== 'basamak' ? '<div class="is">İşlem alanı</div>' : '') + '</div>';
     });
+    h += '<p class="imza">Bölme Pastanesi · Hazırlayan: Zeynep Şevval Bozdağ</p>';
     h += '<div style="page-break-before:always"></div><div class="top"><h1>Cevap anahtarı · ' + esc(ad) + '</h1><div class="sub">Öğretmen için</div></div><table><tr><th>Soru</th><th>Cevap</th><th>Konu</th><th>Çözüm</th></tr>';
     qs.forEach(function (q, i) {
       var k = 0; q.choices.forEach(function (c, j) { if (c.ok) k = j; });
@@ -652,6 +654,7 @@ var G = (function () {
         (fc.konular.length ? 'Zorlandığı konular: ' + fc.konular.join(', ') + '<br>' : '') +
         (fc.hatalar.length ? 'Sık yaptığı hatalar: ' + fc.hatalar.join(', ') : '') + '</p>';
     else h += '<p style="margin-top:14px">Henüz yeterli çalışma verisi yok; sorular açılmış derslerden dengeli seçildi.</p>';
+    h += '<p class="imza">Bölme Pastanesi · Hazırlayan: Zeynep Şevval Bozdağ</p>';
     return h + '</body></html>';
   }
 

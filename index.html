@@ -406,6 +406,18 @@ button.danger:hover{background:#a83725}
 .rsec button{padding:8px 16px;border-radius:999px;background:#fff;border:2px solid #f1d6bd;font-weight:700;cursor:pointer}
 .rsec button.on{background:#c2412d;color:#fff;border-color:#9e3020}
 
+.hero .imza{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;white-space:nowrap;font-size:.8rem;font-weight:600;color:#5f1b0e;background:rgba(255,250,242,.92);border:1px solid #f1d6bd;border-radius:999px;padding:3px 14px;z-index:3}
+.hero .imza button{all:unset;text-decoration:underline;cursor:pointer}
+.hero .doors{bottom:calc(2.6% + 44px)}
+.about{max-width:760px;margin:24px auto;text-align:center}
+.about p{text-align:left;line-height:1.6}
+.about .ab-imza{text-align:center;font-weight:800;color:#c2412d;font-size:1.1rem;margin-top:-6px}
+.about .ab-kaz{text-align:center;color:#8a5a44;font-size:.9rem}
+.ab-chars{display:flex;justify-content:center;gap:18px;flex-wrap:wrap}
+.ab-chars>div{width:110px;display:flex;flex-direction:column;align-items:center}
+.ab-chars span{font-weight:700;font-size:.9rem;margin-top:4px}
+@media(max-width:760px){.hero .imza{position:static;transform:none;display:block;width:max-content;max-width:calc(100% - 24px);white-space:normal;text-align:center;margin:0 auto 12px}.hero .doors{bottom:auto}}
+
 </style>
 </head>
 <body>
@@ -1049,6 +1061,7 @@ var G = (function () {
       '.no{display:inline-block;background:#d63a6f;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;line-height:22px;font-weight:bold;margin-right:6px;font-size:11pt}' +
       '.ch{margin-top:6px}.ch span{display:inline-block;width:24%}' +
       '.is{height:64px;border:1px dashed #d9b9a5;margin-top:6px;border-radius:6px;font-size:8.5pt;color:#b59a88;padding:2px 6px}' +
+      '.imza{margin-top:14px;text-align:right;font-size:9.5pt;color:#9a7866;font-style:italic}' +
       'table{border-collapse:collapse;width:100%}td,th{border:1px solid #e3cbb9;padding:5px 8px;font-size:11pt;text-align:left}th{background:#fbe3ea}' +
       '</style></head><body>' +
       '<div class="top"><h1>Bölme Pastanesi · Kişisel Çalışma Testi</h1><div class="sub">Ad Soyad: <b>' + esc(ad) + '</b> &nbsp;&nbsp; Tarih: ' + esc(tarih) + ' &nbsp;&nbsp; Doğru sayısı: ...... / ' + qs.length + '</div></div>';
@@ -1057,6 +1070,7 @@ var G = (function () {
         q.choices.map(function (c, j) { var wide = q.choices.some(function (x) { return x.v.length > 14; }); return '<span' + (q.long ? ' style="width:100%"' : wide ? ' style="width:48%"' : '') + '><b>' + L[j] + ')</b> ' + esc(c.v) + '</span>'; }).join('') + '</div>' +
         ((TYPES[q.type].op || TYPES[q.type].work) && q.type !== 'basamak' ? '<div class="is">İşlem alanı</div>' : '') + '</div>';
     });
+    h += '<p class="imza">Bölme Pastanesi · Hazırlayan: Zeynep Şevval Bozdağ</p>';
     h += '<div style="page-break-before:always"></div><div class="top"><h1>Cevap anahtarı · ' + esc(ad) + '</h1><div class="sub">Öğretmen için</div></div><table><tr><th>Soru</th><th>Cevap</th><th>Konu</th><th>Çözüm</th></tr>';
     qs.forEach(function (q, i) {
       var k = 0; q.choices.forEach(function (c, j) { if (c.ok) k = j; });
@@ -1068,6 +1082,7 @@ var G = (function () {
         (fc.konular.length ? 'Zorlandığı konular: ' + fc.konular.join(', ') + '<br>' : '') +
         (fc.hatalar.length ? 'Sık yaptığı hatalar: ' + fc.hatalar.join(', ') : '') + '</p>';
     else h += '<p style="margin-top:14px">Henüz yeterli çalışma verisi yok; sorular açılmış derslerden dengeli seçildi.</p>';
+    h += '<p class="imza">Bölme Pastanesi · Hazırlayan: Zeynep Şevval Bozdağ</p>';
     return h + '</body></html>';
   }
 
@@ -1629,6 +1644,7 @@ function home() {
     <svg class="scene" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Mercan tenteli bir pastane; önünde Şef Ayla, kurabiye adam Kırıntı, Çırak Mert ve Nuri Usta">${ART.scene()}</svg>
     <div class="bubble" id="bubble" aria-live="polite"></div>${muteBtn()}
     <div class="doors"><button class="door pk" data-act="goOkul">${ICON.school}Okul modu</button><button class="door ch" data-act="goEv">${ICON.home}Ev modu</button></div>
+    <div class="imza">Hazırlayan: Zeynep Şevval Bozdağ · <button data-act="about">Hakkında</button></div>
   </section>`);
   const hero = app.querySelector('.hero'), sc = ['#c33932', '#f6b378', '#5d8a3a', '#de775c', '#faeed9'];
   if (!reduce) for (let i = 0; i < 20; i++) { const s = document.createElement('i'); s.className = 'spr'; s.style.cssText = `left:${Math.random() * 100}%;background:${sc[i % 5]};animation-duration:${8 + Math.random() * 8}s;animation-delay:${-Math.random() * 14}s`; hero.append(s); }
@@ -1637,6 +1653,18 @@ function home() {
   const iv = setInterval(() => { li = (li + 1) % LINES.length; say(bub, LINES[li]); }, 7000); S.ivs.push(iv);
 }
 ACT.home = home;
+ACT.about = () => {
+  stopAll(); kirShow(false);
+  view(`<header class="bar"><button class="back" data-act="home">‹ Ana sayfa</button><div class="pt"><small>Bölme Pastanesi</small><b>Hakkında</b></div></header>
+  <main class="wrap"><section class="paper card about">
+    <div class="ab-chars">${['ayla', 'kirinti', 'mert', 'nuri'].map(w => `<div>${ART.avatar(w, { still: true })}<span>${ART.NAMES[w]}</span></div>`).join('')}</div>
+    <h2>Bölme Pastanesi</h2>
+    <p class="ab-imza">Hazırlayan: Zeynep Şevval Bozdağ</p>
+    <p>Bu uygulama, 4. sınıf öğrencilerinin doğal sayılarla bölme işlemini oyunla ve kendi hızlarında öğrenmeleri için hazırlandı. Şef Ayla, Kırıntı, Çırak Mert ve Nuri Usta ile 15 derslik, üç haftalık bir pastane macerası.</p>
+    <p>Fikir, ders akışı, etkinlikler, karakterler ve sınıfın ihtiyacına göre verilen bütün kararlar Zeynep Şevval Bozdağ'a aittir. Uygulamanın yazılımı ve seslendirmeleri yapay zekâ desteğiyle hazırlandı.</p>
+    <p class="ab-kaz">Kazanımlar: M.4.1.5.1 – M.4.1.5.6 · Doğal sayılarla bölme işlemi</p>
+  </section></main>`);
+};
 ACT.goOkul = () => { SFX.ding(); teacherLogin(); };
 ACT.goEv = () => { SFX.ding(); veliStart(); };
 
