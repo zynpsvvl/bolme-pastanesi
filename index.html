@@ -1098,7 +1098,7 @@ return { reduce, avatar, icon, scene, PKEYS, NAMES, SHARED };
 // ================== CANLI ANLATIM (sahneler + seslendirme metinleri) ==================
 // who: konuşan karakter (ayla | mert | nuri | kirinti) · v: tahtadaki hareketli görsel
 // ask: sahne sonunda sınıfa sorulan soru { q, ch: [...], a: doğru şık sırası, hint }
-// Ses dosyası: ses/dersN.mp3 — eklenince sahneler sesin süresine göre eşlenir.
+// Ses dosyaları: ses/d{ders}_{sahne}.mp3 — her sahnenin kendi seslendirmesi (Ayla, Kırıntı, Mert, Nuri ayrı sesler).
 var VIDEOS = {
   1: { ad: 'Bölme nedir? Terimler ve kalan', scenes: [
     { who: 'ayla', v: { t: 'title', text: 'Bölme nedir?', sub: 'Eşit paylaştırma' },
@@ -1462,7 +1462,6 @@ var VIDEOS = {
 };
 
 // Ses dosyalarındaki sahne başlangıçları (saniye) — sessizliklere göre hesaplandı
-var CUES = {"1": [0, 10.53, 21.43, 30.65, 47.24, 57.76, 66.38, 77.05, 85.22, 92.44, 103.4], "2": [0, 15.12, 26.05, 32.74, 41.69, 45.29, 53.11, 68.74, 75.52, 87.41, 95.15, 107.31], "3": [0, 8.52, 19.73, 23.27, 30.28, 40.9, 44.62, 58.59, 71.27, 75.39], "4": [0, 12.27, 21.84, 33.5, 45.65, 49.78, 55.69, 64.12, 71.16, 77.43, 84.59], "5": [0, 7.24, 20.54, 29.98, 37.36, 43.39, 54.09, 61.52, 66.46, 71.54, 83.45]};
 
 </script>
 <script>
@@ -2433,7 +2432,7 @@ function race(el, m) {
 
 // ================= CANLI ANLATIM =================
 // Sahneler VIDEOS içinde. Okulda "İleri" ile ilerler; "Otomatik oynat" açıkken kendi akar.
-// Ses dosyası (ses/dersN.mp3) varsa her sahnede sesin o sahneye düşen parçası çalar.
+// Her sahnenin kendi ses dosyası var: ses/d{ders}_{sahne}.mp3 (ElevenLabs, karaktere göre ayrı ses). Ses yoksa yazı hızında akar.
 function livePlayer(el, id) {
   const V = VIDEOS[id];
   if (!V) { el.innerHTML = '<div class="paper card"><h2>Bu dersin anlatımı hazırlanıyor</h2></div>'; return; }
@@ -2443,26 +2442,25 @@ function livePlayer(el, id) {
     <label class="tg"><input type="checkbox" id="vauto" ${LS.get('bpAuto') ? 'checked' : ''}> Otomatik oynat</label><button id="vfs">Tam ekran</button></div>
     <div class="vdots" id="vdots">${sc.map((s, i) => `<button data-i="${i}" aria-label="Sahne ${i + 1}" class="${s.ask ? 'q' : ''}"></button>`).join('')}</div>
     <p class="vnote" id="vnote">${S.p.ctx === 'sinif' ? 'Her sahne bitince <b>İleri</b>ye basın. Soru sahnelerinde öğrenciler tahtada cevaplar.' : 'Videoları sırayla izle: her video bitince sıradakinin kilidi açılır. Sorudan sonra doğru cevabı görür, sıradaki videoya geçersin. Hepsini izleyince istediğin videoya dönebilirsin.'}</p></div>`;
-  let dur = sc.map(s => Math.max(3.5, s.say.length / 15 + .8)), segStart = [], hasAudio = false;
-  const calc = () => { let a = 0; segStart = dur.map(d => { const s = a; a += d; return s; }); };
-  calc();
+  let dur = sc.map(s => Math.max(3.5, s.say.length / 15 + .8)), hasAudio = false, audioOK = true, fails = 0, endT = 0;
   let idx = -1, t0 = 0, playing = false, ready = false, raf = 0, autoT = 0, camT = 0, finished = false;
   // Ev modunda videolar sırayla açılır: izlenen videonun ardından bir sonrakinin kilidi açılır (öğrenci başına saklanır)
   const lockOn = S.p.ctx === 'ev', LK = 'bpSeen_' + ((S.veli && S.veli.kod) || 'x') + '_' + id;
   let open = lockOn ? Math.min(sc.length - 1, +(LS.get(LK) || 0)) : sc.length - 1;
   const unlock = k => { if (!lockOn || k <= open) return; open = Math.min(sc.length - 1, k); LS.set(LK, open); paintDots(); };
   const paintDots = () => $('#vdots').querySelectorAll('button').forEach((b, k) => { const lk = k > open; b.classList.toggle('lk', lk); b.disabled = lk; b.title = lk ? 'Önceki videoyu izleyince açılır' : ''; });
-  const answered = {}, au = new Audio(); au.preload = 'auto';
-  au.addEventListener('loadedmetadata', () => {
-    if (!isFinite(au.duration) || au.duration < 2) return;
-    hasAudio = true; const w = sc.map(s => s.say.length + 30), W = w.reduce((x, y) => x + y, 0);
-    const cu = typeof CUES !== 'undefined' && CUES[id];
-    if (cu && cu.length === sc.length) { segStart = cu.slice(); dur = cu.map((s, i) => (i < cu.length - 1 ? cu[i + 1] : au.duration) - s); }
-    else { dur = w.map(x => x / W * au.duration); calc(); } $('#vnote').innerHTML += ' Seslendirme ekli.';
+  const answered = {}, au = new Audio(), pre = new Audio(), src = i => `ses/d${id}_${i}.mp3`; au.preload = pre.preload = 'auto';
+  // sahnenin sesi çalmaya başlayınca süre sesin süresine eşitlenir; ses gelmezse (yok/izin yok) yazı hızına geçilir
+  au.addEventListener('playing', () => {
+    if (!playing || !isFinite(au.duration)) return;
+    if (!hasAudio) { hasAudio = true; fails = 0; dur[idx] = au.duration + .35; frame.ct = -1; frame.ctT = performance.now(); }
+    if (idx + 1 < sc.length) pre.src = src(idx + 1);
   });
-  au.src = `ses/ders${id}.mp3`;
+  au.addEventListener('ended', () => { endT = performance.now(); });
+  const noAudio = () => { if (!playing || hasAudio || noAudio.at === idx) return; noAudio.at = idx; t0 = performance.now(); if (++fails >= 3) audioOK = false; };
+  au.addEventListener('error', noAudio);
   const auto = () => $('#vauto').checked;
-  const elapsed = () => hasAudio ? au.currentTime - segStart[idx] : (performance.now() - t0) / 1000;
+  const elapsed = () => hasAudio ? (au.ended ? au.duration + (performance.now() - endT) / 1000 : au.currentTime) : Math.max(0, (performance.now() - t0) / 1000);
   const setReady = r => { ready = r; $('#vnext').classList.toggle('pulse', r); };
   const enter = i => {
     clearTimeout(autoT); clearTimeout(camT); finished = false; const prev = idx; idx = i; const s = sc[i];
@@ -2476,7 +2474,8 @@ function livePlayer(el, id) {
     const vb = $('#vb'); vb.innerHTML = ''; vb._st = {}; (VIS[s.v.t] || VIS.title)(vb, s.v, 0, true);
     $('#vdots').querySelectorAll('button').forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('seen', k < i || k < open); }); paintDots();
     $('#vprev').disabled = i === 0; setReady(false); playing = true; t0 = performance.now(); frame.ctT = performance.now(); frame.ct = -1;
-    if (hasAudio) { au.currentTime = segStart[i]; au.play().catch(() => { if (au.paused) { hasAudio = false; t0 = performance.now(); } }); }
+    hasAudio = false; au.pause();
+    noAudio.at = -1; if (audioOK) { t0 = performance.now() + 2500; au.src = src(i); au.play().catch(noAudio); }
   };
   const draw = p => {
     const s = sc[idx]; (VIS[s.v.t] || VIS.title)($('#vb'), s.v, p, false);
@@ -2518,7 +2517,7 @@ function livePlayer(el, id) {
     if (finished) return;
     if (playing) {
       if (lockOn && idx >= open && idx < sc.length - 1 && !(+(LS.get(LK) || 0) > idx)) { kir('Bu videoyu sonuna kadar izle, sonra sıradaki açılır.', 'hmm'); return; }
-      if (hasAudio) au.currentTime = segStart[idx] + dur[idx]; else t0 = performance.now() - dur[idx] * 1000; return;
+      if (hasAudio) { au.pause(); hasAudio = false; } t0 = performance.now() - dur[idx] * 1000; return;
     }
     if (!ready) { if (S.p.ctx === 'sinif') { answered[idx] = true; } else { kir('Önce soruyu cevaplayalım!', 'hmm'); return; } }
     if (idx < sc.length - 1) enter(idx + 1); else finish();
@@ -2527,17 +2526,17 @@ function livePlayer(el, id) {
     if (!el.isConnected) return stop();
     let talk = false;
     // ses takılırsa (çalmıyor/ilerlemiyorsa) 3 sn sonra yazı hızına geç
-    if (playing && hasAudio) { const now = performance.now(); if (au.currentTime !== frame.ct) { frame.ct = au.currentTime; frame.ctT = now; } else if (now - (frame.ctT || now) > 3000) { hasAudio = false; t0 = now - Math.max(0, au.currentTime - segStart[idx]) * 1000; au.pause(); toast('Ses çalınamadı, anlatım yazıyla devam ediyor'); } }
-    if (playing && idx >= 0) { const p = Math.min(1, elapsed() / dur[idx]); draw(p); talk = p < .97 && (!hasAudio || !au.paused); if (p >= 1) { talk = false; sceneEnd(); } }
+    if (playing && hasAudio && !au.ended) { const now = performance.now(); if (au.currentTime !== frame.ct) { frame.ct = au.currentTime; frame.ctT = now; } else if (now - (frame.ctT || now) > 3000) { hasAudio = false; t0 = now - au.currentTime * 1000; au.pause(); toast('Ses çalınamadı, anlatım yazıyla devam ediyor'); } }
+    if (playing && idx >= 0) { const p = Math.min(1, elapsed() / dur[idx]); draw(p); talk = hasAudio ? !au.paused && !au.ended : p > 0 && p < .97; if (p >= 1) { talk = false; sceneEnd(); } }
     if (talk !== frame.talk) { frame.talk = talk; const vc = $('#vc'); if (vc) vc.classList.toggle('talking', talk); }
     raf = requestAnimationFrame(frame);
   };
-  const stop = () => { cancelAnimationFrame(raf); clearTimeout(autoT); clearTimeout(camT); au.pause(); au.removeAttribute('src'); };
+  const stop = () => { cancelAnimationFrame(raf); clearTimeout(autoT); clearTimeout(camT); au.pause(); au.removeAttribute('src'); pre.removeAttribute('src'); };
   S.clean.push(stop);
   $('#vnext').onclick = next;
   $('#vprev').onclick = () => { if (idx > 0) enter(idx - 1); };
   $('#vrep').onclick = () => { if (S.muted) { S.muted = false; LS.set('bpMute', false); document.querySelectorAll('[data-act=mute]').forEach(b => { b.textContent = 'Ses: açık'; b.setAttribute('aria-pressed', false); }); }
-    if (!hasAudio && isFinite(au.duration) && au.duration > 2) hasAudio = true; enter(0); };
+    audioOK = true; fails = 0; enter(0); };
   $('#vauto').onchange = e => { LS.set('bpAuto', e.target.checked); if (e.target.checked && ready) next(); };
   $('#vdots').querySelectorAll('button').forEach(b => b.onclick = () => { const k = +b.dataset.i; if (k > open) { kir('Önce önceki videoları izle!', 'hmm'); return; } enter(k); });
   $('#vfs').onclick = () => { const v = $('.vp'); (document.fullscreenElement ? document.exitFullscreen().then(() => {}) : v.requestFullscreen ? v.requestFullscreen() : Promise.reject()).catch(() => toast('Bu cihaz tam ekranı desteklemiyor')); };
