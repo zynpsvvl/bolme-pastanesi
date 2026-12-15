@@ -1539,7 +1539,6 @@ document.addEventListener('keydown', e => {
 let AC = null;
 const ac = () => AC || (AC = new (window.AudioContext || window.webkitAudioContext)());
 function tone(f, d, type, v, to, delay) { if (S.muted) return; try { const a = ac(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime + (delay || 0); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(a.destination); o.start(t); o.stop(t + d); } catch (e) {} }
-function clap() { if (S.muted) return; try { const a = ac(); for (let i = 0; i < 14; i++) { const t = a.currentTime + i * .07 + Math.random() * .05, b = a.createBuffer(1, a.sampleRate * .06, a.sampleRate), d = b.getChannelData(0); for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * (1 - j / d.length) ** 3; const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'bandpass'; f.frequency.value = 1400 + Math.random() * 800; g.gain.value = .45; s.buffer = b; s.connect(f).connect(g).connect(a.destination); s.start(t); } } catch (e) {} }
 const SFX = {
   pop: () => tone(520 + Math.random() * 200, .1, 'triangle', .22, 1100),
   ding: () => { tone(1318, .6, 'sine', .2); tone(1760, .8, 'sine', .14, 0, .12); },
@@ -1547,7 +1546,10 @@ const SFX = {
   no: () => { tone(260, .18, 'square', .06, 180); tone(200, .25, 'square', .05, 140, .15); },
   thud: () => tone(180, .2, 'sine', .3, 70),
   whoosh: () => tone(300, .22, 'sawtooth', .035, 900),
-  clap: () => { [[523, 0], [659, .11], [784, .22], [1047, .33]].forEach(([f, d]) => tone(f, .32, 'triangle', .16, 0, d)); tone(1568, .5, 'sine', .07, 0, .45); tone(2093, .6, 'sine', .05, 0, .55); }
+  // kutlama: müzik kutusu gibi zil (do-mi-sol-do + parıltı)
+  clap: () => { if (S.muted) return; try { const a = ac(), t0 = a.currentTime + .02;
+    const bell = (f, at, v) => [[1, 1, 2.2], [2.76, .45, 4], [5.4, .25, 7], [8.9, .12, 10]].forEach(([r, amp, dk]) => { const o = a.createOscillator(), g = a.createGain(), t = t0 + at; o.type = 'sine'; o.frequency.value = f * r; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * amp, t + .003); g.gain.exponentialRampToValueAtTime(.0001, t + Math.min(1.6, 6 / dk)); o.connect(g).connect(a.destination); o.start(t); o.stop(t + 1.7); });
+    [1047, 1319, 1568, 2093].forEach((f, i) => bell(f, i * .16, .07)); bell(1568, .64, .05); bell(2637, .64, .035); } catch (e) {} }
 };
 ACT.ntAgain = () => { if (ntSay.cue) ntSay(ntSay.cue, true); };
 ACT.mute = b => { S.muted = !S.muted; LS.set('bpMute', S.muted); document.querySelectorAll('[data-act=mute]').forEach(x => { x.textContent = S.muted ? 'Ses: kapalı' : 'Ses: açık'; x.setAttribute('aria-pressed', S.muted); }); if (!S.muted) SFX.pop(); };
@@ -2422,7 +2424,7 @@ STEP_FN[2] = el => { if (!S.p.keepAct) S.p.act = 0; S.p.keepAct = false; runAct(
 function runAct(el) {
   const acts = LC[S.p.id].acts.filter(a => !S.metinsiz || a.nt !== false), i = S.p.act;
   if (i >= acts.length) {
-    flush(); SFX.ding(); setTimeout(SFX.clap, 250); confetti();
+    flush(); SFX.clap(); confetti();
     el.innerHTML = `<div class="paper card done"><h2>Etkinlikler bitti!</h2>${cakeStack(5)}<p class="txt" style="margin:auto">Harika çalıştın. Şimdi değerlendirmeye geçebilirsin.</p><div class="row"><button data-act="actAgain">Etkinlikleri tekrarla</button><button class="pk" data-act="toStep" data-s="3">Değerlendirmeye geç ›</button></div></div>`;
     return;
   }
@@ -2444,7 +2446,7 @@ STEP_FN[3] = (el, c) => {
 };
 function quizEnd(el, sc, tot) {
   flush(); const r = sc / tot;
-  if (r >= .6) { SFX.ding(); setTimeout(SFX.clap, 250); confetti(); kir(r === 1 ? 'Mükemmel! Tam puan!' : 'Çok iyi!', 'yay'); } else kir('Birlikte tekrar edelim mi?', 'hmm');
+  if (r >= .6) { SFX.clap(); confetti(); kir(r === 1 ? 'Mükemmel! Tam puan!' : 'Çok iyi!', 'yay'); } else kir('Birlikte tekrar edelim mi?', 'hmm');
   el.innerHTML = `<div class="paper card done"><h2>${sc} / ${tot} doğru</h2>${cakeStack(Math.round(r * 6))}
   ${r < 0.6 ? `<p class="txt" style="margin:auto"><b>Konuyu tekrar çalışmak ister misin?</b></p><div class="row"><button class="pk" data-act="${S.p.ctx === 'ev' ? 'watch' : 'toStep'}" data-s="0">Evet, anlatımı izle</button>${S.p.ctx === 'ev' ? '' : '<button data-act="toStep" data-s="1">Birlikte çözelim</button>'}<button data-act="toStep" data-s="3">Yeni sorularla tekrar</button></div>`
     : `<p class="txt" style="margin:auto">${r === 1 ? 'Mükemmel! Pastan tamamlandı.' : 'Çok iyi!'}</p><div class="row"><button data-act="toStep" data-s="3">Yeni sorularla tekrar</button><button class="pk" data-act="toStep" data-s="4">Yarışmaya geç ›</button></div>`}</div>`;
@@ -2495,11 +2497,11 @@ function race(el, m) {
       if (S.p.id === 15) { S.final = S.final || { w: [0, 0], round: 1 }; if (win >= 0) S.final.w[win]++; const fw = S.final.w, champ = fw[0] >= 2 ? 0 : fw[1] >= 2 ? 1 : -1;
         msg = champ >= 0 ? `Şampiyon: ${P[champ].name}!` : `${S.final.round}. tur: ${msg}`; S.final.round++;
         const sub = `<p class="txt" style="margin:0 auto 10px">Skor: Çilek takımı ${fw[0]} – ${fw[1]} Fıstık takımı</p>`;
-        SFX.ding(); setTimeout(SFX.clap, 300); confetti(champ >= 0 ? 220 : 90);
+        SFX.clap(); confetti(champ >= 0 ? 220 : 90);
         if (champ >= 0) S.final = null;
         el.querySelector('.race').insertAdjacentHTML('beforeend', `<div class="rend">${ART.avatar(champ >= 0 ? P[champ].who : who)}<h2>${msg}</h2>${sub}<div class="row" style="justify-content:center"><button class="pk big" data-act="race" data-m="2">${champ >= 0 ? 'Yeni final' : (S.final ? S.final.round : 1) + '. tur ›'}</button><button data-act="toStep" data-s="4">Yarışma menüsü</button></div></div>`);
         return; } }
-    SFX.ding(); setTimeout(SFX.clap, 300); confetti(110);
+    SFX.clap(); confetti(110);
     el.querySelector('.race').insertAdjacentHTML('beforeend', `<div class="rend">${ART.avatar(who)}<h2>${msg}</h2><div class="row" style="justify-content:center"><button class="pk big" data-act="race" data-m="${m}">Tekrar oyna</button><button data-act="toStep" data-s="4">Yarışma menüsü</button></div></div>`);
   };
   P.forEach((_, i) => nq(i));
@@ -2581,7 +2583,7 @@ function livePlayer(el, id) {
     });
   };
   const finish = () => {
-    finished = true; clearTimeout(autoT); au.pause(); SFX.ding(); setTimeout(SFX.clap, 250); confetti(60);
+    finished = true; clearTimeout(autoT); au.pause(); SFX.clap(); confetti(60);
     const ev = S.p && S.p.ctx === 'ev';
     $('#vb').innerHTML = `<div><div class="vt">Anlatım bitti!</div><div class="vs">${ev ? 'Şimdi sıra sende!' : 'Şimdi birlikte çözelim'}</div>${ART.icon(S.p ? S.p.id : 1, 'vpst')}</div>`;
     $('#vsay').className = 'vsay'; $('#vsay').innerHTML = `<div class="ach">${ev ? `<button class="pk" data-act="resume">${S.resume ? 'Kaldığım yere dön ›' : 'Etkinliklere geç ›'}</button>` : `<button class="pk" data-act="toStep" data-s="1">Birlikte çözelim ›</button>`}<button id="vagain">Baştan izle</button></div>`;
