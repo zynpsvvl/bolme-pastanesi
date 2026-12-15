@@ -373,6 +373,9 @@ img.pst,img.vpst{user-select:none;-webkit-user-drag:none}
 /* ev modunda kilitli videolar */
 .vdots button.lk{opacity:.45;cursor:not-allowed;position:relative}.vdots button.lk::after{content:'🔒';position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:11px}
 .vsay .ahint{margin:10px 0 0;font-size:18px;color:var(--pinkd)}
+#fsx{position:fixed;top:12px;right:12px;z-index:2147483647;font:800 18px 'Baloo 2',system-ui,sans-serif;padding:12px 20px;border-radius:16px;border:0;background:#5f1b0e;color:#faeed9;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;opacity:.92}
+#fsx:hover{opacity:1}#fsx[hidden]{display:none}
+.vstage:fullscreen #fsx,.vstage:-webkit-full-screen #fsx{position:absolute}
 
 </style>
 </head>
@@ -2533,7 +2536,7 @@ function livePlayer(el, id) {
     if (!hasAudio && isFinite(au.duration) && au.duration > 2) hasAudio = true; enter(0); };
   $('#vauto').onchange = e => { LS.set('bpAuto', e.target.checked); if (e.target.checked && ready) next(); };
   $('#vdots').querySelectorAll('button').forEach(b => b.onclick = () => { const k = +b.dataset.i; if (k > open) { kir('Önce önceki videoları izle!', 'hmm'); return; } enter(k); });
-  $('#vfs').onclick = () => { const v = $('#vs'); (document.fullscreenElement ? document.exitFullscreen() : v.requestFullscreen ? v.requestFullscreen() : Promise.reject()).catch(() => toast('Bu cihaz tam ekranı desteklemiyor')); };
+  $('#vfs').onclick = () => { const v = $('#vs'); (document.fullscreenElement ? document.exitFullscreen().then(() => {}) : v.requestFullscreen ? v.requestFullscreen() : Promise.reject()).catch(() => toast('Bu cihaz tam ekranı desteklemiyor')); };
   enter(0); raf = requestAnimationFrame(frame);
 }
 // sahne görselleri: (kutu, ayar, ilerleme 0..1, ilk çizim mi)
@@ -2741,6 +2744,24 @@ ACTIVITY.adim = (el, a, done) => {
 kirShow(false);
 home();
 }
+
+// ================= TAM EKRANDAN ÇIKIŞ =================
+// Akıllı tahtada klavye (Esc) olmadığı için tam ekranda her zaman görünen bir çıkış düğmesi
+(function () {
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const exitFs = () => { const f = document.exitFullscreen || document.webkitExitFullscreen; if (f) { try { const r = f.call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {} } };
+  const btn = document.createElement('button');
+  btn.id = 'fsx'; btn.type = 'button'; btn.textContent = '✕ Tam ekrandan çık'; btn.setAttribute('aria-label', 'Tam ekrandan çık');
+  btn.addEventListener('click', e => { e.stopPropagation(); exitFs(); });
+  const sync = () => {
+    const f = fsEl();
+    if (f) { (f === document.documentElement ? document.body : f).appendChild(btn); btn.hidden = false; }
+    else { btn.hidden = true; if (btn.parentNode) btn.parentNode.removeChild(btn); }
+    document.querySelectorAll('#vfs').forEach(b => b.textContent = f ? 'Tam ekrandan çık' : 'Tam ekran');
+    document.querySelectorAll('[data-act=fs]').forEach(b => { if (/Tam ekran/i.test(b.textContent)) b.textContent = f ? 'Tam ekrandan çık' : 'Tam ekran'; });
+  };
+  document.addEventListener('fullscreenchange', sync); document.addEventListener('webkitfullscreenchange', sync);
+})();
 
 </script>
 </body>
