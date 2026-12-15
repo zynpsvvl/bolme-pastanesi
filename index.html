@@ -381,6 +381,11 @@ img.pst,img.vpst{user-select:none;-webkit-user-drag:none}
 .vp:fullscreen .vstage{width:min(100%,calc((100vh - 150px) * 16 / 9));margin:0 auto}
 .vp:-webkit-full-screen{background:#faeed9;display:flex;flex-direction:column;justify-content:center;padding:14px 18px}
 
+.panel.reset{margin-top:28px;border:2px dashed #e7b3a6}
+button.danger{background:#c2412d;color:#fff;border-color:#9e3020}
+button.danger:hover{background:#a83725}
+#rstBox .row{margin-top:10px}
+
 </style>
 </head>
 <body>
@@ -1572,6 +1577,7 @@ function demoApi(a, r) {
       saveDb(d); return { ...td(), made: names.length };
     }
     case 'setPin': d.pin = String(r.newPin); saveDb(d); return { ok: true };
+    case 'resetReport': d.rows = []; if (r.tests) d.tests = []; saveDb(d); return td();
   }
   return { ok: false };
 }
@@ -1691,7 +1697,21 @@ PANEL.rapor = () => {
   return `<p class="note">Evde yapılan çalışmalar burada görünür. Hücrelerde doğru ve yanlış sayıları var; renk kırmızılaştıkça öğrenci o derste daha çok zorlanıyor. Ayrıntı için öğrencinin adına dokunun.</p>
   <div class="scroll"><table class="rep"><thead><tr><th>Öğrenci</th>${ls.map(l => `<th>D${l.id}</th>`).join('')}<th>Konu anlatımı önerisi</th><th>Son çalışma</th></tr></thead><tbody>
   ${st.map(s => { const a = R[s.ad]; return `<tr><td><button class="link" data-act="stu" data-ad="${esc(s.ad)}">${esc(s.ad)}</button></td>${ls.map(l => { const x = a && a.lessons[l.id]; if (!x) return '<td class="e">–</td>'; return `<td class="hc" style="--r:${(x.w / (x.c + x.w)).toFixed(2)}">${x.c} ✓ ${x.w} ✗</td>`; }).join('')}<td>${a && a.oneri ? `${a.oneri.n} kez · ${a.oneri.izledi} izledi` : '–'}</td><td>${a ? new Date(a.last).toLocaleDateString('tr-TR') : '–'}</td></tr>`; }).join('')}
-  </tbody></table></div><div id="stuDet"></div>`;
+  </tbody></table></div><div id="stuDet"></div>
+  <div class="panel reset"><h3>Raporu sıfırla</h3><p class="note">Deneme amaçlı girilen cevapları silmek için. Bütün öğrencilerin cevapları ve öğrenci sayfalarındaki satırlar temizlenir; sınıf listesi, ders kilitleri ve şifreler olduğu gibi kalır.${DEMO ? '' : ' Silmeden önce Sheet\'te gizli bir "Yedek" sayfası oluşturulur.'}</p>
+  <div id="rstBox"><button class="danger" data-act="resetAsk">Sınıf raporunu sıfırla</button></div></div>`;
+};
+ACT.resetAsk = () => {
+  document.getElementById('rstBox').innerHTML = `<p><b>Emin misiniz?</b> Tüm öğrencilerin evde verdiği cevaplar silinecek.</p>
+  <label class="tg"><input type="checkbox" id="rstTests"> Kişisel test listesini de temizle</label>
+  <div class="row"><button class="danger" data-act="resetDo">Evet, hepsini sil</button><button data-act="resetNo">Vazgeç</button></div>`;
+};
+ACT.resetNo = () => renderPanel();
+ACT.resetDo = async b => {
+  b.disabled = true; b.textContent = 'Siliniyor…';
+  const r = await api('resetReport', { pin: S.pin, tests: document.getElementById('rstTests').checked });
+  if (!r.ok) { toast('Sıfırlanamadı, tekrar deneyin'); return renderPanel(); }
+  S.tdata = r; renderPanel(); toast('Sınıf raporu sıfırlandı');
 };
 ACT.stu = b => {
   const ad = b.dataset.ad, a = S.tdata.report[ad], el = document.getElementById('stuDet');

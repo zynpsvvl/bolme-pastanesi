@@ -754,6 +754,7 @@ function handle(r) {
     names.forEach(function (n) { makeTestFor(n, A[n], settings); });
     var d = teacherData(rows); d.made = names.length; return d;
   }
+  if (a === 'resetReport') { raporuSifirla(!!r.tests); return teacherData(); }
   if (a === 'setPin') { if (!/^\d{4}$/.test(String(r.newPin))) return { ok: false }; PROPS.setProperty('PIN', String(r.newPin)); return { ok: true }; }
   return { ok: false, err: 'bilinmeyen' };
 }
@@ -874,6 +875,24 @@ function ogrenciSayfalariniOlustur() {
     });
   }
   if (c) c.hideSheet();
+}
+// Sınıf raporunu sıfırlar: önce gizli bir yedek sayfası alır, sonra cevapları ve öğrenci sayfalarındaki satırları temizler
+function raporuSifirla(testlerDe) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet(), c = sh('Cevaplar');
+    if (c.getLastRow() > 1) {
+      var y = c.copyTo(ss).setName('Yedek ' + Utilities.formatDate(new Date(), 'Europe/Istanbul', 'dd.MM.yyyy HH.mm'));
+      y.hideSheet();
+      c.getRange(2, 1, c.getLastRow() - 1, c.getLastColumn()).clearContent();
+    }
+    getStudents().forEach(function (o) {
+      var s = ss.getSheetByName(sayfaAdi(o.ad)); if (!s) return;
+      if (s.getLastRow() >= OS_ILK) s.getRange(OS_ILK, 1, s.getLastRow() - OS_ILK + 1, 6).clearContent().setBackground(null);
+      s.getRange('B3:B6').setValues([[0], [0], [''], ['–']]); s.getRange('E3:E4').setValues([[0], [0]]);
+    });
+    if (testlerDe) { var t = sh('Testler'); if (t.getLastRow() > 1) t.getRange(2, 1, t.getLastRow() - 1, t.getLastColumn()).clearContent(); }
+  } finally { lock.releaseLock(); }
 }
 function readRows() {
   var c = sh('Cevaplar'); if (c.getLastRow() < 2) return [];
