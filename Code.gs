@@ -767,7 +767,7 @@ function teacherData(rows) {
 
 // --- ayarlar ---
 // Metinsiz mod (okuma-yazma bilmeyen öğrenciler) — öğretmen panelinden değiştirilebilir
-var METINSIZ_VARSAYILAN = ['Hatice Güllü İpek'];
+var METINSIZ_VARSAYILAN = [];
 function getSettings() {
   var s = { weeks: {}, locks: {}, video: {} }, ay = sh('Ayarlar');
   var vals = ay.getLastRow() > 1 ? ay.getRange(2, 1, ay.getLastRow() - 1, 5).getValues() : [];
