@@ -116,7 +116,7 @@ textarea{width:100%}
 .bars{display:grid;gap:8px}.brow{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:15px}
 .bt{height:14px;border-radius:8px;background:color-mix(in srgb,var(--red) 30%,transparent);overflow:hidden}.bt i{display:block;height:100%;background:var(--mint)}
 .tl{display:grid;gap:8px}.trow{display:grid;grid-template-columns:7em 12em minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);padding:8px 12px;border-radius:14px;box-shadow:var(--sh)}
-.trow small{color:var(--choc)}.btn{background:var(--pink);color:#fff;border-radius:12px;padding:8px 14px;text-decoration:none;font-weight:700}
+.trow small{color:var(--choc)}.trow small{display:block;text-align:left}.trow.done{opacity:.6;background:#f7efe3}.trow .tst{display:block;font-size:14px;color:var(--mint);font-weight:700}.trow .tbtn{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.trow .tbtn button,.trow .tbtn a{min-height:40px;padding:6px 12px}.tsek{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.tsek button.on{background:var(--pink);color:#fff;box-shadow:0 4px 0 var(--pinkd)}.tflt{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}.tflt label{display:grid;gap:2px;font-weight:700;font-size:15px}.linkb{background:transparent;box-shadow:none;text-decoration:underline;color:var(--choc);padding:4px 6px;min-height:0}.btn{background:var(--pink);color:#fff;border-radius:12px;padding:8px 14px;text-decoration:none;font-weight:700}
 @media(max-width:700px){.trow{grid-template-columns:1fr auto}.brow{grid-template-columns:1fr 3.5em}.brow .bt{grid-column:1/-1;order:3}}
 .codes{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}.codes div{display:flex;justify-content:space-between;background:var(--bg);padding:6px 12px;border-radius:10px}
 .script{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px 14px;font-size:16px;max-height:260px;overflow:auto}
@@ -1674,9 +1674,10 @@ function demoApi(a, r) {
     case 'saveStudents': d.students = r.list.map(s => ({ ad: s.ad, kod: String(s.no) })); saveDb(d); return td();
     case 'teacherData': return td();
     case 'makeTest': {
-      const A = G.aggregate(d.rows), names = r.ad === 'HEPSI' ? d.students.map(s => s.ad).filter(n => A[n] && A[n].week > 0) : [r.ad];
-      names.forEach(ad => { const al = G.allowedTypes(d.settings, A[ad]), fc = G.focus(A[ad], al), t = new Date().toLocaleDateString('tr-TR'); d.tests.push({ tarih: t, ad, odak: [...fc.konular, ...fc.hatalar].join('; ') || 'Dengeli tekrar', html: G.testHtml(ad, G.personalTest(A[ad], al, 10), fc, t) }); });
-      saveDb(d); return { ...td(), made: names.length };
+      const A = G.aggregate(d.rows); let names = r.ad === 'HEPSI' ? d.students.map(s => s.ad).filter(n => A[n] && A[n].week > 0) : [r.ad], skipped = 0;
+      if (r.ad === 'HEPSI') { const wk = tWeekStart(new Date()), has = new Set(d.tests.filter(x => { const dt = tParse(x.tarih); return dt && dt >= wk; }).map(x => x.ad)); const before = names.length; names = names.filter(n => !has.has(n)); skipped = before - names.length; }
+      names.forEach(ad => { const al = G.allowedTypes(d.settings, A[ad]), fc = G.focus(A[ad], al), t = new Date().toLocaleDateString('tr-TR'); d.tests.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tarih: t, ad, odak: [...fc.konular, ...fc.hatalar].join('; ') || 'Dengeli tekrar', html: G.testHtml(ad, G.personalTest(A[ad], al, 10), fc, t) }); });
+      saveDb(d); return { ...td(), made: names.length, skipped };
     }
     case 'setPin': d.pin = String(r.newPin); saveDb(d); return { ok: true };
     case 'resetReport': d.rows = []; if (r.tests) d.tests = []; saveDb(d); return td();
@@ -1862,22 +1863,79 @@ PANEL.testler = () => {
   const T = S.tdata.tests || [], st = S.tdata.students;
   return `<div class="panel"><h3>Kişisel test oluştur</h3><p class="note">Her cuma saat 18.00'de, o hafta evde çalışmış her öğrenci için 10 soruluk kişisel test otomatik hazırlanır${DEMO ? ' (otomatik hazırlama Google Sheet bağlanınca çalışır)' : ''}. Sorular öğrencinin yanlışlarına ve hata türlerine göre seçilir; PDF'in son sayfasında cevap anahtarı vardır.</p>
   <div class="row"><select id="mkSel">${st.map(s => `<option>${esc(s.ad)}</option>`).join('')}</select><button class="pk" data-act="mkSel">Test oluştur</button><button class="ch" data-act="mk" data-ad="HEPSI">Bu hafta çalışan herkese</button></div></div>
-  <h3>Hazırlanan testler</h3>${T.length ? `<div class="tl">${T.map((t, i) => `<div class="trow"><span>${esc(t.tarih)}</span><b>${esc(t.ad)}</b><small>${esc(t.odak)}</small>${t.url ? `<a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener">PDF'i aç</a>` : `<button data-act="showTest" data-i="${i}">Görüntüle</button>`}</div>`).join('')}</div>` : '<p class="note">Henüz test yok.</p>'}`;
+  ${testList(T, st)}`;
 };
+// ---- test listesi: indirildi / gizle / filtre (işaretler bu cihazda tutulur) ----
+const TM_KEY = 'bpTestIsaret';
+function tMarks() { return LS.get(TM_KEY) || { dl: {}, hid: {} }; }
+function tSaveMarks(m) { LS.set(TM_KEY, m); }
+function tParse(s) { const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(String(s || '')); if (m) return new Date(+m[3], +m[2] - 1, +m[1]); const d = new Date(s); return isNaN(d) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function tWeekStart(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
+function tKeys(T) { const seen = {}; return T.map(t => { if (t.id) return 'id:' + t.id; const b = [t.tarih, t.ad, t.odak, t.url || ''].join('|'); seen[b] = (seen[b] || 0) + 1; return b + '#' + seen[b]; }); }
+function tInDate(t, f) {
+  if (f === 'hepsi') return true; const d = tParse(t.tarih); if (!d) return true;
+  const now = new Date(), ws = tWeekStart(now);
+  if (f === 'bu') return d >= ws;
+  if (f === 'gecen') { const p = new Date(ws); p.setDate(p.getDate() - 7); return d >= p && d < ws; }
+  if (f === 'ay') return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  return true;
+}
+function testList(T, st) {
+  const m = tMarks(), K = tKeys(T), F = S.tf || (S.tf = { sek: 'yeni', tarih: 'hepsi', ad: '', gizli: false });
+  const items = T.map((t, i) => ({ t, i, k: K[i], dl: m.dl[K[i]], hid: !!m.hid[K[i]] }));
+  const vis = items.filter(x => !x.hid), nYeni = vis.filter(x => !x.dl).length, nDl = vis.length - nYeni, nHid = items.length - vis.length;
+  let L = (F.gizli ? items.filter(x => x.hid) : vis.filter(x => F.sek === 'hepsi' || (F.sek === 'yeni' ? !x.dl : !!x.dl)))
+    .filter(x => tInDate(x.t, F.tarih) && (!F.ad || x.t.ad === F.ad));
+  L.sort((a, b) => ((tParse(b.t.tarih) || 0) - (tParse(a.t.tarih) || 0)) || (a.i - b.i));
+  const names = [...new Set(T.map(t => t.ad))].sort((a, b) => a.localeCompare(b, 'tr'));
+  const sek = (k, l, n) => `<button class="${!F.gizli && F.sek === k ? 'on' : ''}" data-act="tSek" data-k="${k}">${l} (${n})</button>`;
+  const opt = (v, l, c) => `<option value="${esc(v)}" ${c === v ? 'selected' : ''}>${esc(l)}</option>`;
+  const row = x => { const t = x.t, i = x.i;
+    const ac = t.url ? `<a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener" data-dl="${i}">PDF'i aç</a>` : `<button data-act="showTest" data-i="${i}">Görüntüle</button>`;
+    const mk = x.hid ? `<button data-act="tHide" data-i="${i}" data-v="0">Geri getir</button>` : `${x.dl ? `<button data-act="tDl" data-i="${i}" data-v="0">İndirilmedi say</button>` : `<button data-act="tDl" data-i="${i}" data-v="1">İndirildi say</button>`}<button data-act="tHide" data-i="${i}" data-v="1">Gizle</button>`;
+    return `<div class="trow${x.dl || x.hid ? ' done' : ''}"><span>${esc(t.tarih)}</span><b>${esc(t.ad)}</b><small>${esc(t.odak)}${x.dl ? `<span class="tst">İndirildi: ${esc(x.dl)}</span>` : ''}</small><span class="tbtn">${ac}${mk}</span></div>`; };
+  if (!T.length) return '<h3>Hazırlanan testler</h3><p class="note">Henüz test yok.</p>';
+  return `<h3>${F.gizli ? 'Gizlenen testler' : 'Hazırlanan testler'}</h3>
+  ${F.gizli ? `<div class="tsek"><button data-act="tGizli" data-v="0">Listeye dön</button></div>` : `<div class="tsek">${sek('yeni', 'Yeni', nYeni)}${sek('dl', 'İndirilenler', nDl)}${sek('hepsi', 'Hepsi', vis.length)}</div>`}
+  <div class="tflt"><label>Tarih<select id="tfTarih">${opt('bu', 'Bu hafta', F.tarih)}${opt('gecen', 'Geçen hafta', F.tarih)}${opt('ay', 'Bu ay', F.tarih)}${opt('hepsi', 'Tüm tarihler', F.tarih)}</select></label>
+  <label>Öğrenci<select id="tfAd">${opt('', 'Tüm öğrenciler', F.ad)}${names.map(n => opt(n, n, F.ad)).join('')}</select></label></div>
+  ${L.length ? `<div class="tl">${L.map(row).join('')}</div>` : `<p class="note">${F.gizli ? 'Gizlenen test yok.' : F.sek === 'yeni' && !F.ad && F.tarih === 'hepsi' ? 'Yeni test yok. Hazırlanan testlerin hepsini indirmişsin.' : 'Bu seçime uyan test yok.'}</p>`}
+  ${!F.gizli && nHid ? `<p><button class="linkb" data-act="tGizli" data-v="1">Gizlenenleri göster (${nHid})</button></p>` : ''}`;
+}
+function tKeyAt(i) { return tKeys(S.tdata.tests || [])[i]; }
+function tSetDl(i, on) { const m = tMarks(), k = tKeyAt(i); if (!k) return; if (on) m.dl[k] = m.dl[k] || new Date().toLocaleDateString('tr-TR'); else delete m.dl[k]; tSaveMarks(m); }
+ACT.tSek = b => { S.tf.sek = b.dataset.k; S.tf.gizli = false; renderPanel(); };
+ACT.tGizli = b => { S.tf.gizli = b.dataset.v === '1'; renderPanel(); };
+ACT.tDl = b => { tSetDl(+b.dataset.i, b.dataset.v === '1'); renderPanel(); };
+ACT.tHide = b => { const m = tMarks(), k = tKeyAt(+b.dataset.i); if (!k) return; if (b.dataset.v === '1') m.hid[k] = 1; else delete m.hid[k]; tSaveMarks(m); renderPanel(); toast(b.dataset.v === '1' ? 'Test gizlendi' : 'Test listeye geri geldi'); };
+document.addEventListener('change', e => { if (!S.tf) return; if (e.target.id === 'tfTarih') { S.tf.tarih = e.target.value; renderPanel(); } else if (e.target.id === 'tfAd') { S.tf.ad = e.target.value; renderPanel(); } });
+document.addEventListener('click', e => { const a = e.target.closest('a[data-dl]'); if (!a) return; tSetDl(+a.dataset.dl, true); setTimeout(renderPanel, 50); });
 ACT.mkSel = () => { const v = document.getElementById('mkSel').value; if (v) makeTest(v); };
 ACT.mk = b => makeTest(b.dataset.ad);
 async function makeTest(ad) {
   toast('Test hazırlanıyor…');
-  const r = await api('makeTest', { pin: S.pin, ad });
+  let r;
+  if (ad === 'HEPSI' && !DEMO) {
+    // Google Sheet modunda: bu hafta testi olan öğrencileri atla, kalanlara tek tek test hazırla
+    const rep = (S.tdata && S.tdata.report) || {}, ws = tWeekStart(new Date());
+    const has = new Set((S.tdata.tests || []).filter(x => { const dt = tParse(x.tarih); return dt && dt >= ws; }).map(x => x.ad));
+    const cand = (S.tdata.students || []).map(s => s.ad).filter(n => rep[n] && rep[n].week > 0), todo = cand.filter(n => !has.has(n));
+    if (!todo.length) { r = { ...S.tdata, ok: true, made: 0, skipped: cand.length - todo.length }; }
+    else {
+      for (let k = 0; k < todo.length; k++) { toast('Test hazırlanıyor… (' + (k + 1) + '/' + todo.length + ')'); r = await api('makeTest', { pin: S.pin, ad: todo[k] }); if (!r.ok) break; }
+      if (r.ok) { r.made = todo.length; r.skipped = cand.length - todo.length; }
+    }
+  } else r = await api('makeTest', { pin: S.pin, ad });
   if (!r.ok) return toast('Test oluşturulamadı');
-  S.tdata = r; S.tab = 'testler'; renderPanel(); toast(r.made === 0 ? 'Bu hafta evde çalışan öğrenci yok' : 'Test hazır');
+  S.tdata = r; S.tab = 'testler'; if (S.tf) { S.tf.sek = 'yeni'; S.tf.gizli = false; } renderPanel(); toast(r.made === 0 ? (r.skipped ? 'Bu hafta çalışanların hepsinin testi zaten var' : 'Bu hafta evde çalışan öğrenci yok') : r.made + ' test hazır' + (r.skipped ? ', ' + r.skipped + ' öğrencinin bu haftaki testi zaten vardı' : ''));
 }
 ACT.showTest = b => {
-  const t = S.tdata.tests[+b.dataset.i]; S.curTest = t;
+  const t = S.tdata.tests[+b.dataset.i]; S.curTest = t; S.curTestI = +b.dataset.i;
   document.body.insertAdjacentHTML('beforeend', '<div class="ov" id="ov"><div class="ovb"><div class="row sp"><b>Kişisel test</b><span class="row" style="margin:0"><button class="pk" data-act="printTest">Yazdır / PDF olarak kaydet</button><button data-act="closeOv">Kapat</button></span></div><div id="ovc"></div></div></div>');
   document.getElementById('ovc').attachShadow({ mode: 'open' }).innerHTML = t.html;
 };
 ACT.printTest = () => {
+  if (S.curTestI != null) { tSetDl(S.curTestI, true); renderPanel(); }
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
   document.body.append(f);
   try {
